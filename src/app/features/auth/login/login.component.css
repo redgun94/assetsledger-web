@@ -266,6 +266,26 @@
   color: var(--danger);
 }
 
+.field__input--invalid,
+.field__input--invalid:hover {
+  border-color: var(--danger);
+}
+
+.form__alert {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: #fef3f2;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.btn--primary:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
 /* Checkbox */
 .check {
   display: flex;

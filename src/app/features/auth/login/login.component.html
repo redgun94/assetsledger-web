@@ -31,17 +31,25 @@
         <p class="card__subtitle">Welcome back. Enter your work email to continue.</p>
       </header>
 
-      <form class="form" novalidate>
+      <form class="form" novalidate [formGroup]="form" (ngSubmit)="onSubmit()">
         <div class="field">
           <label class="field__label" for="email">Email</label>
           <input
             id="email"
             class="field__input"
+            [class.field__input--invalid]="showError('email', 'required') || showError('email', 'email')"
             type="email"
-            name="email"
+            formControlName="email"
             autocomplete="email"
             placeholder="you&#64;company.com"
+            [attr.aria-invalid]="showError('email', 'required') || showError('email', 'email')"
+            aria-describedby="email-error"
           />
+          @if (showError('email', 'required')) {
+            <p id="email-error" class="field__error">Email is required.</p>
+          } @else if (showError('email', 'email')) {
+            <p id="email-error" class="field__error">Enter a valid email address.</p>
+          }
         </div>
 
         <div class="field">
@@ -53,15 +61,27 @@
             <input
               id="password"
               class="field__input field__input--with-action"
-              type="password"
-              name="password"
+              [class.field__input--invalid]="showError('password', 'required')"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
               autocomplete="current-password"
               placeholder="••••••••"
+              [attr.aria-invalid]="showError('password', 'required')"
+              aria-describedby="password-error"
             />
-            <button type="button" class="field__action">Show</button>
+            <button
+              type="button"
+              class="field__action"
+              (click)="togglePassword()"
+              [attr.aria-pressed]="showPassword()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            >
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
           </div>
-          <!-- Example error state -->
-          <p class="field__error">Incorrect email or password.</p>
+          @if (showError('password', 'required')) {
+            <p id="password-error" class="field__error">Password is required.</p>
+          }
         </div>
 
         <label class="check">
@@ -69,12 +89,18 @@
           <span>Keep me signed in</span>
         </label>
 
-        <button type="submit" class="btn btn--primary">Sign in</button>
+        @if (serverError(); as error) {
+          <p class="form__alert" role="alert">{{ error }}</p>
+        }
+
+        <button type="submit" class="btn btn--primary" [disabled]="loading()">
+          {{ loading() ? 'Signing in…' : 'Sign in' }}
+        </button>
       </form>
 
       <p class="card__footer">
         Don't have an account?
-        <a class="link" href="#">Create one</a>
+        <a class="link" routerLink="/register">Create one</a>
       </p>
     </div>
   </section>
