@@ -1,7 +1,7 @@
 import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Router} from '@angular/router';
-import {AuthResponse, LoginRequest} from '../features/auth/auth.models';
+import {AuthResponse, LoginRequest, UserResponse ,RegisterRequest} from '../features/auth/auth.models';
 import {Observable, tap} from 'rxjs';
 import {environment} from '../../environments/environment';
 
@@ -44,6 +44,12 @@ export class AuthService {
         this.scheduleAutoLogout(expiresAt);
       })
     );
+  }
+
+  /** Creates the account. The API returns the new user (no token), so no session is started here. */
+  register(registerData: RegisterRequest): Observable<UserResponse> {
+    const apiUrl = `${environment.apiUrl}/auth/register`;
+    return this.http.post<UserResponse>(apiUrl, registerData);
   }
 
   logout(): void{

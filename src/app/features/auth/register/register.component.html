@@ -1,1 +1,213 @@
-<p>register works!</p>
+<main class="register">
+  <!-- Brand panel (hidden on small screens) -->
+  <aside class="brand" aria-hidden="true">
+    <div class="brand__logo">AssetsLedger</div>
+
+    <div class="brand__body">
+      <p class="brand__eyebrow">GET STARTED</p>
+      <h2 class="brand__title">From bank statements to verified proof of funds.</h2>
+
+      <ol class="steps">
+        <li class="steps__item">
+          <span class="steps__num">01</span>
+          <div>
+            <div class="steps__title">Create your account</div>
+            <div class="steps__text">Takes less than a minute.</div>
+          </div>
+        </li>
+        <li class="steps__item">
+          <span class="steps__num">02</span>
+          <div>
+            <div class="steps__title">Set up your company</div>
+            <div class="steps__text">Add your NMLS details and team.</div>
+          </div>
+        </li>
+        <li class="steps__item">
+          <span class="steps__num">03</span>
+          <div>
+            <div class="steps__title">Invite your first client</div>
+            <div class="steps__text">They connect their bank with read-only access.</div>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="brand__foot">NMLS-ready reports · Read-only bank access</div>
+  </aside>
+
+  <!-- Form -->
+  <section class="panel">
+    <div class="card">
+      <div class="card__logo">AssetsLedger</div>
+
+      <header class="card__header">
+        <h1 class="card__title">Create your account</h1>
+        <p class="card__subtitle">Start verifying your clients' assets in minutes.</p>
+      </header>
+
+      <form class="form" novalidate [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form__row">
+          <div class="field">
+            <label class="field__label" for="firstName">First name</label>
+            <input
+              id="firstName"
+              class="field__input"
+              [class.field__input--invalid]="showError('firstName', 'required') || showError('firstName', 'minlength') || showError('firstName', 'maxlength')"
+              type="text"
+              formControlName="firstName"
+              autocomplete="given-name"
+              placeholder="Daniela"
+              [attr.aria-invalid]="showError('firstName', 'required') || showError('firstName', 'minlength') || showError('firstName', 'maxlength')"
+              aria-describedby="firstName-error"
+            />
+            @if (showError('firstName', 'required')) {
+              <p id="firstName-error" class="field__error">First name is required.</p>
+            } @else if (showError('firstName', 'minlength') || showError('firstName', 'maxlength')) {
+              <p id="firstName-error" class="field__error">Use 2 to 24 characters.</p>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="lastName">Last name</label>
+            <input
+              id="lastName"
+              class="field__input"
+              [class.field__input--invalid]="showError('lastName', 'required') || showError('lastName', 'minlength') || showError('lastName', 'maxlength')"
+              type="text"
+              formControlName="lastName"
+              autocomplete="family-name"
+              placeholder="Ortiz"
+              [attr.aria-invalid]="showError('lastName', 'required') || showError('lastName', 'minlength') || showError('lastName', 'maxlength')"
+              aria-describedby="lastName-error"
+            />
+            @if (showError('lastName', 'required')) {
+              <p id="lastName-error" class="field__error">Last name is required.</p>
+            } @else if (showError('lastName', 'minlength') || showError('lastName', 'maxlength')) {
+              <p id="lastName-error" class="field__error">Use 2 to 24 characters.</p>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="email">Work email</label>
+          <input
+            id="email"
+            class="field__input"
+            [class.field__input--invalid]="showError('email', 'required') || showError('email', 'email')"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="you&#64;company.com"
+            [attr.aria-invalid]="showError('email', 'required') || showError('email', 'email')"
+            aria-describedby="email-error"
+          />
+          @if (showError('email', 'required')) {
+            <p id="email-error" class="field__error">Email is required.</p>
+          } @else if (showError('email', 'email')) {
+            <p id="email-error" class="field__error">Enter a valid email address.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="phone">Phone</label>
+          <input
+            id="phone"
+            class="field__input"
+            [class.field__input--invalid]="showError('phone', 'required') || showError('phone', 'pattern')"
+            type="tel"
+            formControlName="phone"
+            autocomplete="tel"
+            inputmode="tel"
+            placeholder="+1 (555) 000-0000"
+            [attr.aria-invalid]="showError('phone', 'required') || showError('phone', 'pattern')"
+            aria-describedby="phone-error"
+          />
+          @if (showError('phone', 'required')) {
+            <p id="phone-error" class="field__error">Phone is required.</p>
+          } @else if (showError('phone', 'pattern')) {
+            <p id="phone-error" class="field__error">Enter a phone number with 10 or 11 digits.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="password">Password</label>
+          <div class="field__control">
+            <input
+              id="password"
+              class="field__input field__input--with-action"
+              [class.field__input--invalid]="showError('password', 'required') || showError('password', 'minlength') || showError('password', 'maxlength')"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+              placeholder="••••••••"
+              [attr.aria-invalid]="showError('password', 'required') || showError('password', 'minlength') || showError('password', 'maxlength')"
+              aria-describedby="password-hint"
+            />
+            <button
+              type="button"
+              class="field__action"
+              (click)="togglePassword()"
+              [attr.aria-pressed]="showPassword()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            >
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          @if (showError('password', 'required')) {
+            <p id="password-hint" class="field__error">Password is required.</p>
+          } @else if (showError('password', 'minlength')) {
+            <p id="password-hint" class="field__error">Password must be at least 12 characters.</p>
+          } @else if (showError('password', 'maxlength')) {
+            <p id="password-hint" class="field__error">Password must be at most 256 characters.</p>
+          } @else {
+            <p id="password-hint" class="field__hint">At least 12 characters.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="confirmPassword">Confirm password</label>
+          <input
+            id="confirmPassword"
+            class="field__input"
+            [class.field__input--invalid]="showError('confirmPassword', 'required') || showMismatch()"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            placeholder="••••••••"
+            [attr.aria-invalid]="showError('confirmPassword', 'required') || showMismatch()"
+            aria-describedby="confirmPassword-error"
+          />
+          @if (showError('confirmPassword', 'required')) {
+            <p id="confirmPassword-error" class="field__error">Please confirm your password.</p>
+          } @else if (showMismatch()) {
+            <p id="confirmPassword-error" class="field__error">Passwords do not match.</p>
+          }
+        </div>
+
+        <label class="check">
+          <input type="checkbox" class="check__box" formControlName="acceptTerms" />
+          <span>
+            I agree to the <a class="link" href="#">Terms</a> and
+            <a class="link" href="#">Privacy Policy</a>
+          </span>
+        </label>
+        @if (showError('acceptTerms', 'required')) {
+          <p class="field__error">You must accept the Terms and Privacy Policy.</p>
+        }
+
+        @if (serverError(); as error) {
+          <p class="form__alert" role="alert">{{ error }}</p>
+        }
+
+        <button type="submit" class="btn btn--primary" [disabled]="loading()">
+          {{ loading() ? 'Creating account…' : 'Create account' }}
+        </button>
+      </form>
+
+      <p class="card__footer">
+        Already have an account?
+        <a class="link" routerLink="/login">Sign in</a>
+      </p>
+    </div>
+  </section>
+</main>
