@@ -1,1 +1,107 @@
-<p>profile-form works!</p>
+<main class="profile">
+  <!-- Brand panel (hidden on small screens) -->
+  <aside class="brand" aria-hidden="true">
+    <div class="brand__logo">AssetsLedger</div>
+
+    <div class="brand__body">
+      <p class="brand__eyebrow">GET STARTED</p>
+      <h2 class="brand__title">From bank statements to verified proof of funds.</h2>
+
+      <ol class="steps">
+        <li class="steps__item">
+          <span class="steps__num">01</span>
+          <div>
+            <div class="steps__title">Create your account</div>
+            <div class="steps__text">Done.</div>
+          </div>
+        </li>
+        <li class="steps__item">
+          <span class="steps__num">02</span>
+          <div>
+            <div class="steps__title">Set up your profile</div>
+            <div class="steps__text">Add your NMLS details and company.</div>
+          </div>
+        </li>
+        <li class="steps__item">
+          <span class="steps__num">03</span>
+          <div>
+            <div class="steps__title">Invite your first client</div>
+            <div class="steps__text">They connect their bank with read-only access.</div>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="brand__foot">NMLS-ready reports · Read-only bank access</div>
+  </aside>
+
+  <!-- Form -->
+  <section class="panel">
+    <div class="card">
+      <div class="card__logo">AssetsLedger</div>
+
+      <header class="card__header">
+        <h1 class="card__title">Complete your profile</h1>
+        <p class="card__subtitle">Tell us your role and the company you work for.</p>
+      </header>
+
+      <form class="form" novalidate [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="field">
+          <label class="field__label" for="officerType">Role</label>
+          <select id="officerType" class="field__input field__select" formControlName="officerType">
+            @for (type of officerTypes; track type.value) {
+              <option [value]="type.value">{{ type.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="nmls">
+            Your NMLS ID @if (!nmlsRequired()) { <span class="field__hint">(optional)</span> }
+          </label>
+          <input
+            id="nmls"
+            class="field__input"
+            [class.field__input--invalid]="showError('nmls', 'required') || showError('nmls', 'maxlength') || showError('nmls', 'taken')"
+            type="text"
+            formControlName="nmls"
+            inputmode="numeric"
+            placeholder="1234567"
+            [attr.aria-invalid]="showError('nmls', 'required') || showError('nmls', 'maxlength') || showError('nmls', 'taken')"
+            aria-describedby="nmls-error"
+          />
+          @if (showError('nmls', 'required')) {
+            <p id="nmls-error" class="field__error">NMLS ID is required for loan officers.</p>
+          } @else if (showError('nmls', 'maxlength')) {
+            <p id="nmls-error" class="field__error">NMLS ID must be at most 20 characters.</p>
+          } @else if (form.controls.nmls.hasError('taken')) {
+            <p id="nmls-error" class="field__error">This NMLS ID is already registered.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="company">Company</label>
+          <app-company-search
+            formControlName="company"
+            inputId="company"
+            describedBy="company-error"
+            [invalid]="showError('company', 'required') || form.controls.company.hasError('notFound')"
+          />
+          @if (showError('company', 'required')) {
+            <p id="company-error" class="field__error">Search and select your company from the list.</p>
+          } @else if (form.controls.company.hasError('notFound')) {
+            <p id="company-error" class="field__error">This company is no longer available. Pick another one.</p>
+          }
+        </div>
+
+        @if (serverError(); as error) {
+          <p class="form__alert" role="alert">{{ error }}</p>
+        }
+
+        <button type="submit" class="btn btn--primary" [disabled]="loading()">
+          {{ loading() ? 'Saving…' : 'Continue' }}
+        </button>
+      </form>
+    </div>
+  </section>
+</main>

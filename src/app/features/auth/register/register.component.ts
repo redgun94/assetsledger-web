@@ -9,8 +9,8 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {finalize} from 'rxjs';
+import {Router, RouterLink} from '@angular/router';
+import {finalize, switchMap, tap} from 'rxjs';
 import {AuthService} from '../../../core/auth.service';
 import {RegisterRequest} from '../auth.models';
 
@@ -34,7 +34,6 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
 export class RegisterComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly form = inject(NonNullableFormBuilder).group(
@@ -91,19 +90,27 @@ export class RegisterComponent {
     const {firstName, lastName, email, phone, password} = this.form.getRawValue();
     const payload: RegisterRequest = {firstName, lastName, email, phone, password};
 
+    // Register returns no token, so sign in right away to continue onboarding with a session.
+    let registered = false;
+
     this.authService
       .register(payload)
       .pipe(
+        tap(() => (registered = true)),
+        switchMap(() => this.authService.login({email, password})),
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: () => {
-          // Registration does not start a session, so send the user to sign in.
-          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-          this.router.navigate(['/login'], returnUrl ? {queryParams: {returnUrl}} : {});
+          this.router.navigateByUrl('/onboarding/profile');
         },
         error: (err: HttpErrorResponse) => {
+          if (registered) {
+            // Account exists but auto sign-in failed: let the user sign in manually.
+            this.router.navigate(['/login'], {queryParams: {returnUrl: '/onboarding/profile'}});
+            return;
+          }
           this.serverError.set(
             err.status === 409
               ? 'An account with this email already exists.'

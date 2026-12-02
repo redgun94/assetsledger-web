@@ -1,1 +1,69 @@
-<p>company-search works!</p>
+<div class="combo">
+  <input
+    [id]="inputId()"
+    class="combo__input"
+    [class.combo__input--invalid]="invalid()"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    [attr.aria-expanded]="panelVisible()"
+    [attr.aria-controls]="listboxId()"
+    [attr.aria-activedescendant]="panelVisible() ? activeOptionId() : null"
+    [attr.aria-invalid]="invalid()"
+    [attr.aria-describedby]="describedBy()"
+    [value]="query()"
+    [disabled]="disabled()"
+    placeholder="Search by company name"
+    (input)="onInput($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+  />
+
+  @if (panelVisible()) {
+    <!-- mousedown preventDefault keeps focus on the input so blur doesn't close the panel before click -->
+    <div class="combo__panel" (mousedown)="$event.preventDefault()">
+      @switch (status()) {
+        @case ('loading') {
+          <p class="combo__state" role="status">Searching…</p>
+        }
+        @case ('error') {
+          <p class="combo__state combo__state--error" role="alert">Couldn't search companies. Try again.</p>
+        }
+        @default {
+          @if (results().length) {
+            <ul class="combo__list" role="listbox" [id]="listboxId()">
+              @for (company of results(); track company.companyNmls; let i = $index) {
+                <li
+                  class="combo__option"
+                  [class.combo__option--active]="i === activeIndex()"
+                  role="option"
+                  [id]="inputId() + '-option-' + i"
+                  [attr.aria-selected]="i === activeIndex()"
+                  (click)="select(company)"
+                  (mouseenter)="activeIndex.set(i)"
+                >
+                  <span class="combo__name">{{ company.name }}</span>
+                  <span class="combo__meta">
+                    NMLS {{ company.companyNmls }}
+                    @if (company.address; as address) { · {{ address.city }}, {{ address.state }} }
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="combo__state" role="status">No companies match "{{ query().trim() }}".</p>
+          }
+        }
+      }
+    </div>
+  }
+</div>
+
+@if (selected(); as company) {
+  <p class="combo__selected">
+    NMLS {{ company.companyNmls }}
+    @if (company.address; as address) { · {{ address.city }}, {{ address.state }} }
+  </p>
+}

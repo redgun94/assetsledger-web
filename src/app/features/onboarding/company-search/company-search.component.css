@@ -1,0 +1,101 @@
+/* Design tokens (--ink, --pine, ...) are inherited from the parent page. */
+:host {
+  display: block;
+}
+
+.combo {
+  position: relative;
+}
+
+.combo__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong, #b9c4c0);
+  border-radius: var(--radius, 8px);
+  background: var(--surface, #fff);
+  font: 400 15px var(--sans, system-ui, sans-serif);
+  color: var(--ink, #12211c);
+  box-sizing: border-box;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.combo__input::placeholder {
+  color: #8a9792;
+}
+
+.combo__input:hover {
+  border-color: var(--muted, #50605a);
+}
+
+.combo__input:focus {
+  outline: none;
+  border-color: var(--pine, #0f5c4a);
+  box-shadow: 0 0 0 3px var(--pine-tint, #e3f0ec);
+}
+
+.combo__input--invalid,
+.combo__input--invalid:hover {
+  border-color: var(--danger, #b42318);
+}
+
+.combo__panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 264px;
+  overflow-y: auto;
+  border: 1px solid var(--line, #d9e0dd);
+  border-radius: var(--radius, 8px);
+  background: var(--surface, #fff);
+  box-shadow: 0 8px 24px rgba(18, 33, 28, 0.12);
+}
+
+.combo__list {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+
+.combo__option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.combo__option--active {
+  background: var(--pine-tint, #e3f0ec);
+}
+
+.combo__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink, #12211c);
+}
+
+.combo__meta,
+.combo__selected {
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  color: var(--muted, #50605a);
+}
+
+.combo__state {
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--muted, #50605a);
+}
+
+.combo__state--error {
+  color: var(--danger, #b42318);
+}
+
+.combo__selected {
+  margin: 6px 0 0;
+}
