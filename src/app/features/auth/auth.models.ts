@@ -10,7 +10,8 @@ export interface AuthResponse{
 }
 
 export interface RegisterRequest{
-  firstName: string;
+  /** Mirrors UserRequestDto: the backend calls the first name `name`. */
+  name: string;
   lastName: string;
   email: string;
   phone: string;

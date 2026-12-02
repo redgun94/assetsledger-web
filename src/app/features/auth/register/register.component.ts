@@ -88,7 +88,7 @@ export class RegisterComponent {
 
     // Send only what the API expects (no confirmPassword / acceptTerms).
     const {firstName, lastName, email, phone, password} = this.form.getRawValue();
-    const payload: RegisterRequest = {firstName, lastName, email, phone, password};
+    const payload: RegisterRequest = {name: firstName, lastName, email, phone, password};
 
     // Register returns no token, so sign in right away to continue onboarding with a session.
     let registered = false;
