@@ -8,11 +8,12 @@ import {
   UrlTree,
 } from '@angular/router';
 
-import { authGuard, guestGuard } from './auth.guard';
+import { authGuard, guestGuard, onboardingGuard, profileCompleteGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
 describe('auth guards', () => {
   const loggedIn = signal(false);
+  const pendingProfile = signal(false);
   const route = {} as ActivatedRouteSnapshot;
   const state = { url: '/clients' } as RouterStateSnapshot;
 
@@ -21,10 +22,18 @@ describe('auth guards', () => {
 
   beforeEach(() => {
     loggedIn.set(false);
+    pendingProfile.set(false);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { isAuthenticated: () => loggedIn() } },
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => loggedIn(),
+            needsOnboarding: () => pendingProfile(),
+            homeUrl: () => (pendingProfile() ? '/onboarding/profile' : '/clients'),
+          },
+        },
       ],
     });
   });
@@ -49,6 +58,34 @@ describe('auth guards', () => {
     it('redirects to /clients when logged in', () => {
       loggedIn.set(true);
       expect((run(guestGuard) as UrlTree).toString()).toBe('/clients');
+    });
+
+    it('redirects to onboarding when logged in with a pending profile', () => {
+      loggedIn.set(true);
+      pendingProfile.set(true);
+      expect((run(guestGuard) as UrlTree).toString()).toBe('/onboarding/profile');
+    });
+  });
+
+  describe('profileCompleteGuard', () => {
+    it('allows access when the profile is complete', () => {
+      expect(run(profileCompleteGuard)).toBeTrue();
+    });
+
+    it('redirects to onboarding when the profile is pending', () => {
+      pendingProfile.set(true);
+      expect((run(profileCompleteGuard) as UrlTree).toString()).toBe('/onboarding/profile');
+    });
+  });
+
+  describe('onboardingGuard', () => {
+    it('allows access when the profile is pending', () => {
+      pendingProfile.set(true);
+      expect(run(onboardingGuard)).toBeTrue();
+    });
+
+    it('redirects to /clients when the profile is complete', () => {
+      expect((run(onboardingGuard) as UrlTree).toString()).toBe('/clients');
     });
   });
 });

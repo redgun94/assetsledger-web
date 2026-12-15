@@ -103,7 +103,7 @@ export class RegisterComponent {
       )
       .subscribe({
         next: () => {
-          this.router.navigateByUrl('/onboarding/profile');
+          this.router.navigateByUrl(this.authService.homeUrl());
         },
         error: (err: HttpErrorResponse) => {
           if (registered) {

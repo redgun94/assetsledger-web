@@ -64,8 +64,12 @@ export class LoginComponent {
       )
       .subscribe({
         next: () => {
-          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/clients';
-          this.router.navigateByUrl(returnUrl);
+          // Unfinished onboarding always wins over returnUrl.
+          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+          const target = this.authService.needsOnboarding()
+            ? this.authService.homeUrl()
+            : returnUrl ?? this.authService.homeUrl();
+          this.router.navigateByUrl(target);
         },
         error: (err: HttpErrorResponse) => {
           this.serverError.set(

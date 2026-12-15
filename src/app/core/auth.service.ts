@@ -1,16 +1,20 @@
 import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Router} from '@angular/router';
-import {AuthResponse, LoginRequest, UserResponse ,RegisterRequest} from '../features/auth/auth.models';
+import {AccountStatus, AuthResponse, LoginRequest, UserResponse ,RegisterRequest} from '../features/auth/auth.models';
 import {Observable, tap} from 'rxjs';
 import {environment} from '../../environments/environment';
 
 
 const TOKEN_KEY = 'assetsledger.token';
 const EXPIRES_AT_KEY = 'assetsledger.expiresAt';
+const ACCOUNT_STATUS_KEY = 'assetsledger.accountStatus';
 
 /** setTimeout overflows above ~24.8 days, so we never schedule beyond that. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
+
+export const ONBOARDING_URL = '/onboarding/profile';
+export const HOME_URL = '/clients';
 
 @Injectable({
   providedIn: 'root'
@@ -22,11 +26,13 @@ export class AuthService {
   private logoutTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly isLoggedIn = signal(false);
+  readonly accountStatus = signal<AccountStatus | null>(null);
 
   constructor() {
     // Restore the session on page reload only if the token is still valid.
     if (this.getToken()) {
       this.isLoggedIn.set(true);
+      this.accountStatus.set(localStorage.getItem(ACCOUNT_STATUS_KEY) as AccountStatus);
       this.scheduleAutoLogout(this.getExpiresAt()!);
     }
   }
@@ -40,6 +46,7 @@ export class AuthService {
 
         localStorage.setItem(TOKEN_KEY, response.accessToken);
         localStorage.setItem(EXPIRES_AT_KEY, String(expiresAt));
+        this.setAccountStatus(response.accountStatus);
         this.isLoggedIn.set(true);
         this.scheduleAutoLogout(expiresAt);
       })
@@ -56,13 +63,32 @@ export class AuthService {
     this.clearSession();
   }
 
-  /** Returns the token only if it exists and has not expired; otherwise clears the session. */
+  /** True while the user still has to complete the onboarding profile. */
+  needsOnboarding(): boolean {
+    return this.accountStatus() === 'PENDING_PROFILE';
+  }
+
+  /** Where a signed-in user belongs by default: onboarding until the profile is complete. */
+  homeUrl(): string {
+    return this.needsOnboarding() ? ONBOARDING_URL : HOME_URL;
+  }
+
+  /** Call after the loan officer profile is created: the backend switches the account to ACTIVE. */
+  markProfileCompleted(): void {
+    this.setAccountStatus('ACTIVE');
+  }
+
+  /**
+   * Returns the token only if it exists and has not expired; otherwise clears the session.
+   * Sessions stored before accountStatus existed are discarded so the user signs in again.
+   */
   getToken():string | null{
     const token = localStorage.getItem(TOKEN_KEY);
     const expiresAt = this.getExpiresAt();
+    const status = localStorage.getItem(ACCOUNT_STATUS_KEY);
 
-    if (!token || expiresAt === null || Date.now() >= expiresAt) {
-      if (token || expiresAt !== null) {
+    if (!token || expiresAt === null || !status || Date.now() >= expiresAt) {
+      if (token || expiresAt !== null || status) {
         this.clearSession();
       }
       return null;
@@ -73,6 +99,11 @@ export class AuthService {
   /** Checks expiry right now (keeps isLoggedIn in sync). Use it in guards. */
   isAuthenticated(): boolean {
     return this.getToken() !== null;
+  }
+
+  private setAccountStatus(status: AccountStatus): void {
+    localStorage.setItem(ACCOUNT_STATUS_KEY, status);
+    this.accountStatus.set(status);
   }
 
   private getExpiresAt(): number | null {
@@ -106,6 +137,8 @@ export class AuthService {
     this.cancelAutoLogout();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(EXPIRES_AT_KEY);
+    localStorage.removeItem(ACCOUNT_STATUS_KEY);
     this.isLoggedIn.set(false);
+    this.accountStatus.set(null);
   }
 }

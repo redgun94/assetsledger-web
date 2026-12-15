@@ -4,6 +4,7 @@ import {HttpErrorResponse} from '@angular/common/http';
 import {NonNullableFormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
 import {finalize} from 'rxjs';
+import {AuthService} from '../../../core/auth.service';
 import {LoanOfficerService} from '../loan-officer.service';
 import {Company, LoanOfficerRequest, OfficerType} from '../onboarding.models';
 import {CompanySearchComponent} from '../company-search/company-search.component';
@@ -18,6 +19,7 @@ const NMLS_MAX_LENGTH = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileFormComponent {
+  private readonly authService = inject(AuthService);
   private readonly loanOfficerService = inject(LoanOfficerService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -81,7 +83,7 @@ export class ProfileFormComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.router.navigateByUrl('/clients'),
+        next: () => this.finishOnboarding(),
         error: (err: HttpErrorResponse) => this.handleError(err, payload),
       });
   }
@@ -97,7 +99,7 @@ export class ProfileFormComponent {
         if (payload.nmls && err.error?.detail === payload.nmls) {
           this.form.controls.nmls.setErrors({taken: true});
         } else {
-          this.router.navigateByUrl('/clients');
+          this.finishOnboarding();
         }
         return;
       case 400:
@@ -106,6 +108,12 @@ export class ProfileFormComponent {
       default:
         this.serverError.set('Something went wrong. Please try again.');
     }
+  }
+
+  /** The backend sets the account to ACTIVE once the profile exists. */
+  private finishOnboarding(): void {
+    this.authService.markProfileCompleted();
+    this.router.navigateByUrl(this.authService.homeUrl());
   }
 
   private updateNmlsValidators(type: OfficerType): void {

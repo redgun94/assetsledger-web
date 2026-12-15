@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth.guard';
+import { authGuard, guestGuard, onboardingGuard, profileCompleteGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -17,13 +17,13 @@ export const routes: Routes = [
   },
   {
     path: 'onboarding/profile',
-    canActivate: [authGuard],
+    canActivate: [authGuard, onboardingGuard],
     loadComponent: () =>
       import('./features/onboarding/profile-form/profile-form.component').then((m) => m.ProfileFormComponent),
   },
   {
     path: 'clients',
-    canActivate: [authGuard],
+    canActivate: [authGuard, profileCompleteGuard],
     loadComponent: () =>
       import('./features/clients/clients-list/clients-list.component').then((m) => m.ClientsListComponent),
   },

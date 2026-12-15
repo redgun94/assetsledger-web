@@ -3,10 +3,14 @@ export interface LoginRequest {
   password : string;
 }
 
+/** Mirrors the backend enum com.avocadotech.assetsledger.user.AccountStatus. */
+export type AccountStatus = 'PENDING_PROFILE' | 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+
 export interface AuthResponse{
   accessToken: string;
   tokenType: string;
   expiresIn: number;
+  accountStatus: AccountStatus;
 }
 
 export interface RegisterRequest{
@@ -23,4 +27,5 @@ export interface UserResponse {
   name:string;
   lastName: string;
   email: string;
+  accountStatus: AccountStatus;
 }
