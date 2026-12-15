@@ -36,8 +36,8 @@ export class RegisterComponent {
 
   readonly form = inject(NonNullableFormBuilder).group(
     {
-      firstName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(24)]],
-      lastName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(24)]],
+      firstName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(64)]],
+      lastName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(64)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required, phoneValidator]],
       password: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(256)]],

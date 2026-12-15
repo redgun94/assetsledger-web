@@ -63,7 +63,7 @@
             @if (showError('firstName', 'required')) {
               <p id="firstName-error" class="field__error">First name is required.</p>
             } @else if (showError('firstName', 'minlength') || showError('firstName', 'maxlength')) {
-              <p id="firstName-error" class="field__error">Use 2 to 24 characters.</p>
+              <p id="firstName-error" class="field__error">Use 2 to 64 characters.</p>
             }
           </div>
 
@@ -83,7 +83,7 @@
             @if (showError('lastName', 'required')) {
               <p id="lastName-error" class="field__error">Last name is required.</p>
             } @else if (showError('lastName', 'minlength') || showError('lastName', 'maxlength')) {
-              <p id="lastName-error" class="field__error">Use 2 to 24 characters.</p>
+              <p id="lastName-error" class="field__error">Use 2 to 64 characters.</p>
             }
           </div>
         </div>
