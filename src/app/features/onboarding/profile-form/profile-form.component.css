@@ -146,13 +146,6 @@
   color: var(--muted);
 }
 
-.card__footer {
-  margin: 0;
-  font-size: 14px;
-  color: var(--muted);
-  text-align: center;
-}
-
 /* Form */
 .form {
   display: flex;
@@ -166,19 +159,9 @@
   gap: 6px;
 }
 
-.field__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
 .field__label {
   font-size: 13px;
   font-weight: 600;
-}
-
-.field__control {
-  position: relative;
 }
 
 .field__input {
@@ -205,29 +188,6 @@
   outline: none;
   border-color: var(--pine);
   box-shadow: 0 0 0 3px var(--pine-tint);
-}
-
-.field__input--with-action {
-  padding-right: 64px;
-}
-
-.field__action {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  transform: translateY(-50%);
-  height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  font: 600 13px var(--sans);
-  color: var(--pine);
-  cursor: pointer;
-}
-
-.field__action:hover {
-  background: var(--pine-tint);
 }
 
 .form__row {
@@ -268,24 +228,6 @@
   cursor: progress;
 }
 
-/* Checkbox */
-.check {
-  display: flex;
-  align-items: flex-start;
-  line-height: 1.4;
-  gap: 10px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.check__box {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 1px 0 0;
-  accent-color: var(--pine);
-}
-
 /* Buttons & links */
 .btn {
   height: 44px;
@@ -308,24 +250,61 @@
 }
 
 .btn:focus-visible,
-.link:focus-visible,
-.field__action:focus-visible {
+.link:focus-visible {
   outline: 2px solid var(--pine);
   outline-offset: 2px;
 }
 
 .link {
-  font-weight: 600;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 13px var(--sans);
   color: var(--pine);
   text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--secondary {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.btn--secondary:hover {
+  background: var(--ground);
+}
+
+/* New company sub-form */
+.company-new {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+.company-new__title {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.company-new__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form__row--address {
+  grid-template-columns: 2fr 1fr 1fr;
 }
 
 .link:hover {
   text-decoration: underline;
-}
-
-.link--small {
-  font-size: 13px;
 }
 
 /* Responsive */
@@ -349,7 +328,8 @@
 }
 
 @media (max-width: 480px) {
-  .form__row {
+  .form__row,
+  .form__row--address {
     grid-template-columns: 1fr;
   }
 }

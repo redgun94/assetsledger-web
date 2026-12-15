@@ -55,6 +55,9 @@
           } @else {
             <p class="combo__state" role="status">No companies match "{{ query().trim() }}".</p>
           }
+          <button type="button" class="combo__add" (click)="requestAdd()">
+            + Add "{{ query().trim() }}" as a new company
+          </button>
         }
       }
     </div>

@@ -28,6 +28,14 @@ export interface Company {
   address: Address | null;
 }
 
+/** Mirrors CompanyRequestDto (POST /companies). Address is optional, but complete when sent. */
+export interface CompanyRequest {
+  nmls: string;
+  companyName: string;
+  companyType: CompanyType;
+  address: Address | null;
+}
+
 /** Mirrors LoanOfficerResponseDto. */
 export interface LoanOfficerResponse {
   nmls: string | null;

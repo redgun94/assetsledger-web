@@ -58,6 +58,23 @@ describe('CompanySearchComponent', () => {
     expect(component.query()).toBe('Acme Lending');
   }));
 
+  it('offers to add the searched text as a new company when nothing matches', fakeAsync(() => {
+    const emitted: string[] = [];
+    component.addCompany.subscribe(name => emitted.push(name));
+
+    component.onInput('  Nueva Hipoteca ');
+    tick(300);
+    httpMock.expectOne(req => req.url.endsWith('/companies')).flush([]);
+    fixture.detectChanges();
+
+    const add = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.combo__add');
+    expect(add?.textContent).toContain('Add "Nueva Hipoteca" as a new company');
+    add!.click();
+
+    expect(emitted).toEqual(['Nueva Hipoteca']);
+    expect(component.open()).toBeFalse();
+  }));
+
   it('clears the selection when the text is edited', () => {
     const onChange = jasmine.createSpy('onChange');
     component.registerOnChange(onChange);

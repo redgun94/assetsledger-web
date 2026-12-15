@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
 import {catchError, debounceTime, map, Observable, of, Subject, switchMap, tap} from 'rxjs';
@@ -30,6 +30,8 @@ export class CompanySearchComponent implements ControlValueAccessor {
   readonly inputId = input('company');
   readonly invalid = input(false);
   readonly describedBy = input<string | null>(null);
+  /** The user did not find their company; emits the text they searched for. */
+  readonly addCompany = output<string>();
 
   readonly query = signal('');
   readonly selected = signal<Company | null>(null);
@@ -128,6 +130,11 @@ export class CompanySearchComponent implements ControlValueAccessor {
     this.query.set(company.name);
     this.open.set(false);
     this.onChange(company);
+  }
+
+  requestAdd(): void {
+    this.open.set(false);
+    this.addCompany.emit(this.query().trim());
   }
 
   // ControlValueAccessor

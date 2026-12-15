@@ -79,20 +79,162 @@
           }
         </div>
 
-        <div class="field">
-          <label class="field__label" for="company">Company</label>
-          <app-company-search
-            formControlName="company"
-            inputId="company"
-            describedBy="company-error"
-            [invalid]="showError('company', 'required') || form.controls.company.hasError('notFound')"
-          />
-          @if (showError('company', 'required')) {
-            <p id="company-error" class="field__error">Search and select your company from the list.</p>
-          } @else if (form.controls.company.hasError('notFound')) {
-            <p id="company-error" class="field__error">This company is no longer available. Pick another one.</p>
-          }
-        </div>
+        @if (!addingCompany()) {
+          <div class="field">
+            <label class="field__label" for="company">Company</label>
+            <app-company-search
+              formControlName="company"
+              inputId="company"
+              describedBy="company-error"
+              [invalid]="showError('company', 'required') || form.controls.company.hasError('notFound')"
+              (addCompany)="startAddCompany($event)"
+            />
+            @if (showError('company', 'required')) {
+              <p id="company-error" class="field__error">Search and select your company from the list.</p>
+            } @else if (form.controls.company.hasError('notFound')) {
+              <p id="company-error" class="field__error">This company is no longer available. Pick another one.</p>
+            } @else if (companyNotice()) {
+              <p id="company-error" class="field__hint" role="status">{{ companyNotice() }}</p>
+            }
+            <p class="field__hint">
+              Can't find your company?
+              <button type="button" class="link" (click)="startAddCompany()">Add a new one</button>
+            </p>
+          </div>
+        } @else {
+          <fieldset class="company-new" [formGroup]="companyForm" (keydown.enter)="onCompanyEnter($event)">
+            <legend class="company-new__title">New company</legend>
+
+            <div class="field">
+              <label class="field__label" for="companyName">Company name</label>
+              <input
+                id="companyName"
+                class="field__input"
+                [class.field__input--invalid]="showCompanyError('companyName', 'server') || showCompanyError('companyName', 'required') || showCompanyError('companyName', 'maxlength')"
+                type="text"
+                formControlName="companyName"
+                autocomplete="organization"
+                [attr.aria-invalid]="showCompanyError('companyName', 'server') || showCompanyError('companyName', 'required') || showCompanyError('companyName', 'maxlength')"
+                aria-describedby="companyName-error"
+              />
+              @if (showCompanyError('companyName', 'required')) {
+                <p id="companyName-error" class="field__error">Company name is required.</p>
+              } @else if (showCompanyError('companyName', 'maxlength')) {
+                <p id="companyName-error" class="field__error">Use at most 64 characters.</p>
+              } @else if (companyServerError('companyName')) {
+                <p id="companyName-error" class="field__error">{{ companyServerError('companyName') }}</p>
+              }
+            </div>
+
+            <div class="form__row">
+              <div class="field">
+                <label class="field__label" for="companyNmls">Company NMLS ID</label>
+                <input
+                  id="companyNmls"
+                  class="field__input"
+                  [class.field__input--invalid]="showCompanyError('nmls', 'server') || showCompanyError('nmls', 'required') || showCompanyError('nmls', 'maxlength')"
+                  type="text"
+                  formControlName="nmls"
+                  inputmode="numeric"
+                  placeholder="1234567"
+                  [attr.aria-invalid]="showCompanyError('nmls', 'server') || showCompanyError('nmls', 'required') || showCompanyError('nmls', 'maxlength')"
+                  aria-describedby="companyNmls-error"
+                />
+                @if (showCompanyError('nmls', 'required')) {
+                  <p id="companyNmls-error" class="field__error">Company NMLS ID is required.</p>
+                } @else if (showCompanyError('nmls', 'maxlength')) {
+                  <p id="companyNmls-error" class="field__error">Use at most 20 characters.</p>
+                } @else if (companyServerError('nmls')) {
+                  <p id="companyNmls-error" class="field__error">{{ companyServerError('nmls') }}</p>
+                }
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="companyType">Type</label>
+                <select id="companyType" class="field__input field__select" formControlName="companyType">
+                  @for (type of companyTypes; track type.value) {
+                    <option [value]="type.value">{{ type.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <p class="field__hint">Address <span>(optional)</span></p>
+
+            <div class="field">
+              <label class="field__label" for="street">Street</label>
+              <input
+                id="street"
+                class="field__input"
+                [class.field__input--invalid]="showCompanyError('street', 'server') || showCompanyError('street', 'maxlength')"
+                type="text"
+                formControlName="street"
+                autocomplete="address-line1"
+              />
+            </div>
+
+            <div class="form__row form__row--address">
+              <div class="field">
+                <label class="field__label" for="city">City</label>
+                <input
+                  id="city"
+                  class="field__input"
+                  [class.field__input--invalid]="showCompanyError('city', 'server') || showCompanyError('city', 'maxlength')"
+                  type="text"
+                  formControlName="city"
+                  autocomplete="address-level2"
+                />
+              </div>
+              <div class="field">
+                <label class="field__label" for="state">State</label>
+                <input
+                  id="state"
+                  class="field__input"
+                  [class.field__input--invalid]="showCompanyError('state', 'server') || showCompanyError('state', 'pattern')"
+                  type="text"
+                  formControlName="state"
+                  autocomplete="address-level1"
+                  maxlength="2"
+                  placeholder="FL"
+                />
+              </div>
+              <div class="field">
+                <label class="field__label" for="zipCode">ZIP</label>
+                <input
+                  id="zipCode"
+                  class="field__input"
+                  [class.field__input--invalid]="showCompanyError('zipCode', 'server') || showCompanyError('zipCode', 'pattern')"
+                  type="text"
+                  formControlName="zipCode"
+                  autocomplete="postal-code"
+                  inputmode="numeric"
+                  placeholder="33101"
+                />
+              </div>
+            </div>
+
+            @if (companyAttempted() && companyForm.hasError('addressIncomplete')) {
+              <p class="field__error">Fill in street, city, state and ZIP, or leave the address empty.</p>
+            } @else if (showCompanyError('state', 'pattern')) {
+              <p class="field__error">Use the 2-letter state code, for example FL.</p>
+            } @else if (showCompanyError('zipCode', 'pattern')) {
+              <p class="field__error">Enter a 5-digit ZIP code.</p>
+            } @else if (companyServerError('street') || companyServerError('city') || companyServerError('state') || companyServerError('zipCode')) {
+              <p class="field__error">Please check the address.</p>
+            }
+
+            @if (companyError(); as error) {
+              <p class="form__alert" role="alert">{{ error }}</p>
+            }
+
+            <div class="company-new__actions">
+              <button type="button" class="btn btn--secondary" (click)="cancelAddCompany()">Cancel</button>
+              <button type="button" class="btn btn--primary" [disabled]="savingCompany()" (click)="saveCompany()">
+                {{ savingCompany() ? 'Adding…' : 'Add company' }}
+              </button>
+            </div>
+          </fieldset>
+        }
 
         @if (serverError(); as error) {
           <p class="form__alert" role="alert">{{ error }}</p>

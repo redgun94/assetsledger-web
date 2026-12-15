@@ -99,3 +99,23 @@
 .combo__selected {
   margin: 6px 0 0;
 }
+
+/* "Add as a new company" action at the bottom of the panel */
+.combo__add {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  font: 600 13px var(--sans);
+  color: var(--pine);
+  text-align: left;
+  cursor: pointer;
+}
+
+.combo__add:hover,
+.combo__add:focus-visible {
+  background: var(--pine-tint);
+  outline: none;
+}
