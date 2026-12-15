@@ -28,24 +28,34 @@ export class AuthService {
   readonly isLoggedIn = signal(false);
   readonly accountStatus = signal<AccountStatus | null>(null);
 
+  /**
+   * Where the session lives: localStorage survives closing the browser ("Keep me signed in"),
+   * sessionStorage ends with the tab. Either way the token still expires on the server's schedule.
+   */
+  private storage: Storage = localStorage.getItem(TOKEN_KEY) === null && sessionStorage.getItem(TOKEN_KEY) !== null
+    ? sessionStorage
+    : localStorage;
+
   constructor() {
     // Restore the session on page reload only if the token is still valid.
     if (this.getToken()) {
       this.isLoggedIn.set(true);
-      this.accountStatus.set(localStorage.getItem(ACCOUNT_STATUS_KEY) as AccountStatus);
+      this.accountStatus.set(this.storage.getItem(ACCOUNT_STATUS_KEY) as AccountStatus);
       this.scheduleAutoLogout(this.getExpiresAt()!);
     }
   }
 
-  login(credentials : LoginRequest): Observable<AuthResponse>{
+  login(credentials : LoginRequest, remember = true): Observable<AuthResponse>{
     const apiUrl = `${environment.apiUrl}/auth/login`;
     return this.http.post<AuthResponse>(apiUrl,credentials).pipe(
       tap(response => {
         // expiresIn comes in seconds (OAuth2 convention).
         const expiresAt = Date.now() + response.expiresIn * 1000;
 
-        localStorage.setItem(TOKEN_KEY, response.accessToken);
-        localStorage.setItem(EXPIRES_AT_KEY, String(expiresAt));
+        this.clearSession();
+        this.storage = remember ? localStorage : sessionStorage;
+        this.storage.setItem(TOKEN_KEY, response.accessToken);
+        this.storage.setItem(EXPIRES_AT_KEY, String(expiresAt));
         this.setAccountStatus(response.accountStatus);
         this.isLoggedIn.set(true);
         this.scheduleAutoLogout(expiresAt);
@@ -83,9 +93,9 @@ export class AuthService {
    * Sessions stored before accountStatus existed are discarded so the user signs in again.
    */
   getToken():string | null{
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = this.storage.getItem(TOKEN_KEY);
     const expiresAt = this.getExpiresAt();
-    const status = localStorage.getItem(ACCOUNT_STATUS_KEY);
+    const status = this.storage.getItem(ACCOUNT_STATUS_KEY);
 
     if (!token || expiresAt === null || !status || Date.now() >= expiresAt) {
       if (token || expiresAt !== null || status) {
@@ -102,12 +112,12 @@ export class AuthService {
   }
 
   private setAccountStatus(status: AccountStatus): void {
-    localStorage.setItem(ACCOUNT_STATUS_KEY, status);
+    this.storage.setItem(ACCOUNT_STATUS_KEY, status);
     this.accountStatus.set(status);
   }
 
   private getExpiresAt(): number | null {
-    const raw = localStorage.getItem(EXPIRES_AT_KEY);
+    const raw = this.storage.getItem(EXPIRES_AT_KEY);
     const value = raw === null ? NaN : Number(raw);
     return Number.isFinite(value) ? value : null;
   }
@@ -135,9 +145,11 @@ export class AuthService {
 
   private clearSession(): void {
     this.cancelAutoLogout();
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(EXPIRES_AT_KEY);
-    localStorage.removeItem(ACCOUNT_STATUS_KEY);
+    for (const store of [localStorage, sessionStorage]) {
+      store.removeItem(TOKEN_KEY);
+      store.removeItem(EXPIRES_AT_KEY);
+      store.removeItem(ACCOUNT_STATUS_KEY);
+    }
     this.isLoggedIn.set(false);
     this.accountStatus.set(null);
   }

@@ -19,8 +19,8 @@ describe('AuthService', () => {
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
   };
 
-  beforeEach(() => localStorage.clear());
-  afterEach(() => localStorage.clear());
+  beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+  afterEach(() => { localStorage.clear(); sessionStorage.clear(); });
 
   it('stores token and expiresAt on login', () => {
     setup();
@@ -50,6 +50,29 @@ describe('AuthService', () => {
     expect(service.needsOnboarding()).toBeFalse();
     expect(service.homeUrl()).toBe('/clients');
     expect(localStorage.getItem('assetsledger.accountStatus')).toBe('ACTIVE');
+  });
+
+  it('keeps the session in sessionStorage when not remembered', () => {
+    setup();
+    service.login({ email: 'a@b.com', password: 'x' }, false).subscribe();
+    httpMock
+      .expectOne(`${environment.apiUrl}/auth/login`)
+      .flush({ accessToken: 'abc', tokenType: 'Bearer', expiresIn: 3600, accountStatus: 'ACTIVE' });
+
+    expect(sessionStorage.getItem('assetsledger.token')).toBe('abc');
+    expect(localStorage.getItem('assetsledger.token')).toBeNull();
+    expect(service.getToken()).toBe('abc');
+
+    service.logout();
+    expect(sessionStorage.getItem('assetsledger.token')).toBeNull();
+  });
+
+  it('restores a session kept in sessionStorage', () => {
+    sessionStorage.setItem('assetsledger.token', 'abc');
+    sessionStorage.setItem('assetsledger.expiresAt', String(Date.now() + 60_000));
+    sessionStorage.setItem('assetsledger.accountStatus', 'ACTIVE');
+    setup();
+    expect(service.isLoggedIn()).toBeTrue();
   });
 
   it('restores a valid session on startup', () => {

@@ -15,6 +15,15 @@ import {AuthService} from '../../../core/auth.service';
 import {RegisterRequest} from '../auth.models';
 import {normalizePhone, phoneValidator} from '../../../shared/phone';
 
+/** RegisterRequest field (as named in the API's validation errors) → form control. */
+const API_FIELD_TO_CONTROL: Record<string, 'firstName' | 'lastName' | 'email' | 'phone' | 'password'> = {
+  name: 'firstName',
+  lastName: 'lastName',
+  email: 'email',
+  phone: 'phone',
+  password: 'password',
+};
+
 /** Group-level validator: sets `passwordMismatch` when the two passwords differ. */
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const password = group.get('password')?.value;
@@ -69,6 +78,11 @@ export class RegisterComponent {
     return control.hasError(error) && (control.touched || control.dirty);
   }
 
+  /** Message the API returned for this field on the last submit (cleared when the user edits it). */
+  serverErrorFor(field: keyof typeof this.form.controls): string | null {
+    return this.form.controls[field].getError('server') ?? null;
+  }
+
   /** Passwords differ and the user already touched the confirmation field. */
   showMismatch(): boolean {
     const confirm = this.form.controls.confirmPassword;
@@ -111,6 +125,9 @@ export class RegisterComponent {
             this.router.navigate(['/login'], {queryParams: {returnUrl: '/onboarding/profile'}});
             return;
           }
+          if (err.status === 400 && this.applyFieldErrors(err)) {
+            return;
+          }
           this.serverError.set(
             err.status === 409
               ? 'An account with this email already exists.'
@@ -120,5 +137,29 @@ export class RegisterComponent {
           );
         },
       });
+  }
+
+  /**
+   * Shows the API's per-field validation messages (ProblemDetail `errors`) under each input.
+   * Returns false when none of them maps to a form field, so the caller shows a general message.
+   */
+  private applyFieldErrors(err: HttpErrorResponse): boolean {
+    const errors: Record<string, string> | undefined = err.error?.errors;
+    if (!errors) {
+      return false;
+    }
+
+    let applied = false;
+    for (const [apiField, message] of Object.entries(errors)) {
+      const field = API_FIELD_TO_CONTROL[apiField];
+      if (!field) {
+        continue;
+      }
+      const control = this.form.controls[field];
+      control.setErrors({...control.errors, server: message});
+      control.markAsTouched();
+      applied = true;
+    }
+    return applied;
   }
 }

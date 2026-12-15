@@ -7,6 +7,17 @@ import {finalize} from 'rxjs';
 import {AuthService} from '../../../core/auth.service';
 import {LoginRequest} from '../auth.models';
 
+/**
+ * Only same-app paths are allowed as returnUrl ("/clients?page=2").
+ * Rejects absolute and protocol-relative URLs ("https://evil.com", "//evil.com", "/\\evil.com").
+ */
+export function safeReturnUrl(raw: string | null): string | null {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+    return null;
+  }
+  return raw;
+}
+
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, RouterLink],
@@ -23,6 +34,7 @@ export class LoginComponent {
   readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
+    remember: [false],
   });
 
   // UI state as signals
@@ -56,8 +68,10 @@ export class LoginComponent {
     this.loading.set(true);
     this.serverError.set(null);
 
+    const {email, password, remember} = this.form.getRawValue();
+
     this.authService
-      .login(this.form.getRawValue())
+      .login({email, password}, remember)
       .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -65,7 +79,7 @@ export class LoginComponent {
       .subscribe({
         next: () => {
           // Unfinished onboarding always wins over returnUrl.
-          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+          const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
           const target = this.authService.needsOnboarding()
             ? this.authService.homeUrl()
             : returnUrl ?? this.authService.homeUrl();
@@ -73,9 +87,11 @@ export class LoginComponent {
         },
         error: (err: HttpErrorResponse) => {
           this.serverError.set(
-            err.status === 401 || err.status === 400
+            err.status === 401
               ? 'Incorrect email or password.'
-              : 'Something went wrong. Please try again.',
+              : err.status === 400
+                ? 'Please enter a valid email and password.'
+                : 'Something went wrong. Please try again.',
           );
         },
       });
