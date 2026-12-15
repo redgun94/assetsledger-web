@@ -20,10 +20,10 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('assetsledger-web');
   });
 
-  it('should render title', () => {
+  it('should render the router outlet', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, assetsledger-web');
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 });
