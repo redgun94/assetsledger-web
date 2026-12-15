@@ -113,19 +113,19 @@
           <input
             id="phone"
             class="field__input"
-            [class.field__input--invalid]="showError('phone', 'required') || showError('phone', 'pattern')"
+            [class.field__input--invalid]="showError('phone', 'required') || showError('phone', 'phone')"
             type="tel"
             formControlName="phone"
             autocomplete="tel"
             inputmode="tel"
             placeholder="+1 (555) 000-0000"
-            [attr.aria-invalid]="showError('phone', 'required') || showError('phone', 'pattern')"
+            [attr.aria-invalid]="showError('phone', 'required') || showError('phone', 'phone')"
             aria-describedby="phone-error"
           />
           @if (showError('phone', 'required')) {
             <p id="phone-error" class="field__error">Phone is required.</p>
-          } @else if (showError('phone', 'pattern')) {
-            <p id="phone-error" class="field__error">Enter a phone number with 10 or 11 digits.</p>
+          } @else if (showError('phone', 'phone')) {
+            <p id="phone-error" class="field__error">Enter a 10-digit US phone number.</p>
           }
         </div>
 

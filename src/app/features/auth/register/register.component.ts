@@ -13,9 +13,7 @@ import {Router, RouterLink} from '@angular/router';
 import {finalize, switchMap, tap} from 'rxjs';
 import {AuthService} from '../../../core/auth.service';
 import {RegisterRequest} from '../auth.models';
-
-/** 10–11 digits, allowing formatting characters such as "+1 (555) 000-0000". */
-const PHONE_PATTERN = /^\D*(\d\D*){10,11}$/;
+import {normalizePhone, phoneValidator} from '../../../shared/phone';
 
 /** Group-level validator: sets `passwordMismatch` when the two passwords differ. */
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
@@ -41,7 +39,7 @@ export class RegisterComponent {
       firstName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(24)]],
       lastName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(24)]],
       email: ['', [Validators.required, Validators.email]],
-      phone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
+      phone: ['', [Validators.required, phoneValidator]],
       password: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(256)]],
       confirmPassword: ['', [Validators.required]],
       acceptTerms: [false, [Validators.requiredTrue]],
@@ -88,7 +86,9 @@ export class RegisterComponent {
 
     // Send only what the API expects (no confirmPassword / acceptTerms).
     const {firstName, lastName, email, phone, password} = this.form.getRawValue();
-    const payload: RegisterRequest = {name: firstName, lastName, email, phone, password};
+    // Send digits only ("+1 (555) 000-0000" → "5550000000") so the stored format is consistent.
+    // Non-null: phoneValidator passed.
+    const payload: RegisterRequest = {name: firstName, lastName, email, phone: normalizePhone(phone)!, password};
 
     // Register returns no token, so sign in right away to continue onboarding with a session.
     let registered = false;
