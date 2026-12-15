@@ -5,6 +5,7 @@ import {NonNullableFormBuilder, ReactiveFormsModule, Validators} from '@angular/
 import {Router} from '@angular/router';
 import {finalize} from 'rxjs';
 import {AuthService} from '../../../core/auth.service';
+import {apiErrorCode} from '../../../shared/api-error';
 import {LoanOfficerService} from '../loan-officer.service';
 import {Company, LoanOfficerRequest, OfficerType} from '../onboarding.models';
 import {CompanySearchComponent} from '../company-search/company-search.component';
@@ -84,24 +85,28 @@ export class ProfileFormComponent {
       )
       .subscribe({
         next: () => this.finishOnboarding(),
-        error: (err: HttpErrorResponse) => this.handleError(err, payload),
+        error: (err: HttpErrorResponse) => this.handleError(err),
       });
   }
 
-  private handleError(err: HttpErrorResponse, payload: LoanOfficerRequest): void {
+  private handleError(err: HttpErrorResponse): void {
     switch (err.status) {
       case 404:
         // CompanyNotFoundException (e.g. the company was removed after the search)
         this.form.controls.company.setErrors({notFound: true});
         return;
       case 409:
-        // NmlsAlreadyExistsException returns the NMLS as detail; otherwise ProfileAlreadyCompletedException.
-        if (payload.nmls && err.error?.detail === payload.nmls) {
-          this.form.controls.nmls.setErrors({taken: true});
-        } else {
-          this.finishOnboarding();
+        switch (apiErrorCode(err)) {
+          case 'NMLS_TAKEN':
+            this.form.controls.nmls.setErrors({taken: true});
+            return;
+          case 'PROFILE_ALREADY_COMPLETED':
+            this.finishOnboarding();
+            return;
+          default:
+            this.serverError.set('Something went wrong. Please try again.');
+            return;
         }
-        return;
       case 400:
         this.serverError.set('Please check your details and try again.');
         return;
