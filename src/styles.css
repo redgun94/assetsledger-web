@@ -1,5 +1,22 @@
 /* You can add global styles to this file, and also import other style files */
 
+/* Design tokens (from utils/Paleta y tipografía) */
+:root {
+  --ink: #12211c;
+  --muted: #50605a;
+  --line: #d9e0dd;
+  --line-strong: #b9c4c0;
+  --ground: #f3f5f4;
+  --surface: #ffffff;
+  --pine: #0f5c4a;
+  --pine-dark: #0b4a3b;
+  --pine-tint: #e3f0ec;
+  --danger: #b42318;
+  --radius: 8px;
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
 body {
   margin: 0;
 }
