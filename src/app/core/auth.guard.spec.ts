@@ -8,7 +8,7 @@ import {
   UrlTree,
 } from '@angular/router';
 
-import { authGuard, guestGuard, onboardingGuard, profileCompleteGuard } from './auth.guard';
+import { authGuard, onboardingGuard, profileCompleteGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
 describe('auth guards', () => {
@@ -31,7 +31,6 @@ describe('auth guards', () => {
           useValue: {
             isAuthenticated: () => loggedIn(),
             needsOnboarding: () => pendingProfile(),
-            homeUrl: () => (pendingProfile() ? '/onboarding/profile' : '/clients'),
           },
         },
       ],
@@ -47,23 +46,6 @@ describe('auth guards', () => {
     it('redirects to /login with returnUrl when logged out', () => {
       const result = run(authGuard) as UrlTree;
       expect(result.toString()).toBe('/login?returnUrl=%2Fclients');
-    });
-  });
-
-  describe('guestGuard', () => {
-    it('allows access when logged out', () => {
-      expect(run(guestGuard)).toBeTrue();
-    });
-
-    it('redirects to /clients when logged in', () => {
-      loggedIn.set(true);
-      expect((run(guestGuard) as UrlTree).toString()).toBe('/clients');
-    });
-
-    it('redirects to onboarding when logged in with a pending profile', () => {
-      loggedIn.set(true);
-      pendingProfile.set(true);
-      expect((run(guestGuard) as UrlTree).toString()).toBe('/onboarding/profile');
     });
   });
 

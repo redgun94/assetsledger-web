@@ -16,14 +16,6 @@ export const authGuard: CanActivateFn = (_route, state) => {
   });
 };
 
-/** Keeps authenticated users away from guest-only pages (login, register). */
-export const guestGuard: CanActivateFn = () => {
-  const authService = inject(AuthService);
-  const router = inject(Router);
-
-  return authService.isAuthenticated() ? router.parseUrl(authService.homeUrl()) : true;
-};
-
 /** Use after authGuard: sends users who have not finished onboarding to the profile form. */
 export const profileCompleteGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
