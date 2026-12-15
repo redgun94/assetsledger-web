@@ -66,7 +66,9 @@
           <tbody>
             @for (client of visibleClients(); track client.id) {
               <tr>
-                <td class="table__name">{{ client.firstName }} {{ client.lastName }}</td>
+                <td class="table__name">
+                  <a [routerLink]="['/clients', client.id]">{{ client.firstName }} {{ client.lastName }}</a>
+                </td>
                 <td>
                   <div>{{ client.email }}</div>
                   <div class="table__mono">{{ formatPhone(client.phone) }}</div>

@@ -117,8 +117,14 @@
   border-bottom: 0;
 }
 
-.table__name {
+.table__name a {
   font-weight: 600;
+  color: var(--pine);
+  text-decoration: none;
+}
+
+.table__name a:hover {
+  text-decoration: underline;
 }
 
 .table__mono {

@@ -16,6 +16,11 @@ export class ClientService {
     return this.http.get<Client[]>(this.apiUrl);
   }
 
+  /** 404 when the client does not exist or belongs to another loan officer. */
+  get(id: string): Observable<Client> {
+    return this.http.get<Client>(`${this.apiUrl}/${encodeURIComponent(id)}`);
+  }
+
   /** 409 CLIENT_EMAIL_TAKEN when this loan officer already has a client with that email. */
   create(request: ClientRequest): Observable<Client> {
     return this.http.post<Client>(this.apiUrl, request);

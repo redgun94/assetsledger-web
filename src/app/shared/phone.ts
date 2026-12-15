@@ -21,3 +21,8 @@ export const phoneValidator: ValidatorFn = (control: AbstractControl): Validatio
   const value: string = control.value ?? '';
   return value === '' || normalizePhone(value) !== null ? null : {phone: true};
 };
+
+/** Formats the stored 10 digits as "(305) 555-1234". */
+export function formatPhone(phone: string): string {
+  return /^\d{10}$/.test(phone) ? `(${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)}` : phone;
+}

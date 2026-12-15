@@ -11,9 +11,10 @@ import {
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HttpErrorResponse} from '@angular/common/http';
 import {NonNullableFormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
+import {RouterLink} from '@angular/router';
 import {finalize} from 'rxjs';
 import {apiErrorCode} from '../../../shared/api-error';
-import {normalizePhone, phoneValidator} from '../../../shared/phone';
+import {formatPhone, normalizePhone, phoneValidator} from '../../../shared/phone';
 import {RelativeDayPipe} from '../../../shared/relative-day.pipe';
 import {StatusBadgeComponent} from '../../../shared/status-badge.component';
 import {ClientService} from '../client.service';
@@ -22,11 +23,6 @@ import {Client, ClientRequest} from '../models';
 type LoadState = 'loading' | 'done' | 'error';
 type ClientField = keyof ClientRequest;
 
-/** Formats the stored 10 digits as "(305) 555-1234". */
-export function formatPhone(phone: string): string {
-  return /^\d{10}$/.test(phone) ? `(${phone.slice(0, 3)}) ${phone.slice(3, 6)}-${phone.slice(6)}` : phone;
-}
-
 /** Lowercase, without accents, so "jose" finds "José". */
 function normalizeSearch(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -34,7 +30,7 @@ function normalizeSearch(text: string): string {
 
 @Component({
   selector: 'app-clients-list',
-  imports: [ReactiveFormsModule, RelativeDayPipe, StatusBadgeComponent],
+  imports: [ReactiveFormsModule, RouterLink, RelativeDayPipe, StatusBadgeComponent],
   templateUrl: './clients-list.component.html',
   styleUrl: './clients-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,5 +1,5 @@
 import {FormControl} from '@angular/forms';
-import {normalizePhone, phoneValidator} from './phone';
+import {formatPhone, normalizePhone, phoneValidator} from './phone';
 
 describe('normalizePhone', () => {
   it('keeps a plain 10-digit number', () => {
@@ -33,5 +33,12 @@ describe('phoneValidator', () => {
 
   it('flags invalid numbers', () => {
     expect(phoneValidator(new FormControl('25550000000'))).toEqual({phone: true});
+  });
+});
+
+describe('formatPhone', () => {
+  it('formats 10 digits and leaves anything else as is', () => {
+    expect(formatPhone('3055551234')).toBe('(305) 555-1234');
+    expect(formatPhone('32323233')).toBe('32323233');
   });
 });

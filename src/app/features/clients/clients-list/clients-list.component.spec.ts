@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 
-import { ClientsListComponent, formatPhone } from './clients-list.component';
+import { ClientsListComponent } from './clients-list.component';
 import { Client } from '../models';
 import { environment } from '../../../../environments/environment';
 
@@ -35,7 +36,7 @@ describe('ClientsListComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ClientsListComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ClientsListComponent);
@@ -45,6 +46,12 @@ describe('ClientsListComponent', () => {
   });
 
   afterEach(() => httpMock.verify());
+
+  it('links each client to its detail page', () => {
+    const c = client({ id: 'abc-123' });
+    loadWith([c]);
+    expect(rows()[0].querySelector('a')?.getAttribute('href')).toBe('/clients/abc-123');
+  });
 
   it('lists clients newest first with their status', () => {
     loadWith([
@@ -148,12 +155,5 @@ describe('ClientsListComponent', () => {
       httpMock.expectNone(url);
       expect(component.showError('phone', 'phone')).toBeTrue();
     });
-  });
-});
-
-describe('formatPhone', () => {
-  it('formats 10 digits and leaves anything else as is', () => {
-    expect(formatPhone('3055551234')).toBe('(305) 555-1234');
-    expect(formatPhone('32323233')).toBe('32323233');
   });
 });

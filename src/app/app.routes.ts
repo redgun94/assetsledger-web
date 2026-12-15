@@ -31,6 +31,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/clients/clients-list/clients-list.component').then((m) => m.ClientsListComponent),
       },
+      {
+        path: 'clients/:id',
+        loadComponent: () =>
+          import('./features/clients/client-detail/client-detail.component').then((m) => m.ClientDetailComponent),
+      },
     ],
   },
   { path: '**', redirectTo: 'login' },

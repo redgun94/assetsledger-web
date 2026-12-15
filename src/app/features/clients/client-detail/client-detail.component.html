@@ -1,1 +1,97 @@
-<p>client-detail works!</p>
+<a class="back" routerLink="/clients">← Clients</a>
+
+@switch (state().kind) {
+  @case ('loading') {
+    <p class="page-state" role="status">Loading client…</p>
+  }
+  @case ('notFound') {
+    <div class="page-state">
+      <strong>Client not found.</strong> It may have been deleted.
+      <a class="link" routerLink="/clients">Back to clients</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="page-state" role="alert">
+      Couldn't load this client.
+      <button type="button" class="link" (click)="reload()">Try again</button>
+    </div>
+  }
+}
+
+@if (client(); as client) {
+  <header class="header">
+    <div class="header__titles">
+      <div class="header__name">
+        <h1 class="header__title">{{ client.firstName }} {{ client.lastName }}</h1>
+        <app-status-badge [status]="client.serviceStatus" />
+      </div>
+      <div class="header__meta">{{ client.email }} · {{ formatPhone(client.phone) }}</div>
+    </div>
+    <div class="header__actions">
+      <button type="button" class="btn btn--secondary" disabled title="Available once the bank report exists">
+        Refresh report
+      </button>
+      <button type="button" class="btn btn--primary" disabled title="Available once the bank report exists">
+        Download PDF
+      </button>
+    </div>
+  </header>
+
+  <div class="columns">
+    <div class="columns__main">
+      <section class="card card--padded">
+        <h2 class="card__title">Funds against requirement</h2>
+        <div class="empty">
+          <strong>Fund totals aren't available yet.</strong>
+          Verified funds, the required amount and anything pending review appear here from the client's bank report.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card__title card__title--table">Accounts</h2>
+        <div class="empty empty--table">
+          <strong>Account details aren't available yet.</strong>
+          The client's connected checking and savings accounts are listed here from the bank report.
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2 class="card__title">Large deposits to explain</h2>
+        </div>
+        <div class="empty empty--table">
+          <strong>Deposit details aren't available yet.</strong>
+          Large deposits from the bank report are listed here for you to accept with a note or exclude.
+        </div>
+      </section>
+    </div>
+
+    <aside class="columns__side">
+      @if (connection(); as connection) {
+        <section class="card card--padded">
+          <h2 class="card__title">Bank connection</h2>
+          <div>
+            <span class="pill" [class]="'pill pill--' + connection.tone">{{ connection.label }}</span>
+          </div>
+          <p class="card__text">{{ connection.text }} No account or password is stored here.</p>
+          <div class="divider"></div>
+          <div class="kv"><span>Report generated</span><span class="kv__value">—</span></div>
+          <div class="kv"><span>History covered</span><span class="kv__value">—</span></div>
+          <button type="button" class="btn btn--secondary" disabled title="Sending links is not available yet">
+            Send new link
+          </button>
+        </section>
+      }
+
+      <section class="card card--padded">
+        <h2 class="card__title">Activity</h2>
+        <ul class="activity">
+          <li>
+            <div>Client added</div>
+            <div class="activity__when">{{ formatStamp(client.createdAt) }}</div>
+          </li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+}
