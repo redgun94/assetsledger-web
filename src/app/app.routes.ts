@@ -20,11 +20,18 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/onboarding/profile-form/profile-form.component').then((m) => m.ProfileFormComponent),
   },
+  // Signed-in pages share the app shell (sidebar). Each child is a section of the sidebar.
   {
-    path: 'clients',
+    path: '',
     canActivate: [authGuard, profileCompleteGuard],
-    loadComponent: () =>
-      import('./features/clients/clients-list/clients-list.component').then((m) => m.ClientsListComponent),
+    loadComponent: () => import('./shared/layout.component').then((m) => m.LayoutComponent),
+    children: [
+      {
+        path: 'clients',
+        loadComponent: () =>
+          import('./features/clients/clients-list/clients-list.component').then((m) => m.ClientsListComponent),
+      },
+    ],
   },
   { path: '**', redirectTo: 'login' },
 ];

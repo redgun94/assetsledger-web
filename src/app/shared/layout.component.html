@@ -1,0 +1,27 @@
+<div class="shell">
+  <nav class="nav" aria-label="Main">
+    <div class="nav__logo">AssetsLedger</div>
+
+    <div class="nav__links">
+      <a class="nav__link" routerLink="/clients" routerLinkActive="nav__link--active" ariaCurrentWhenActive="page">
+        Clients
+      </a>
+      @for (section of upcoming; track section) {
+        <span class="nav__link nav__link--soon" aria-disabled="true" title="Coming soon">{{ section }}</span>
+      }
+    </div>
+
+    @if (profile(); as profile) {
+      <div class="nav__user">
+        <div class="nav__name">{{ profile.fullName }}</div>
+        @if (profile.nmls) {
+          <div class="nav__nmls">NMLS {{ profile.nmls }}</div>
+        }
+      </div>
+    }
+  </nav>
+
+  <main class="shell__main">
+    <router-outlet />
+  </main>
+</div>

@@ -1,23 +1,159 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { ClientsListComponent } from './clients-list.component';
+import { ClientsListComponent, formatPhone } from './clients-list.component';
+import { Client } from '../models';
+import { environment } from '../../../../environments/environment';
+
+const url = `${environment.apiUrl}/me/clients`;
+
+const client = (overrides: Partial<Client>): Client => ({
+  id: crypto.randomUUID(),
+  email: 'client@example.com',
+  firstName: 'Ana',
+  lastName: 'Ortiz',
+  phone: '3055551234',
+  serviceStatus: 'NO_ACTION',
+  createdAt: '2026-12-01T10:00:00',
+  ...overrides,
+});
 
 describe('ClientsListComponent', () => {
   let component: ClientsListComponent;
   let fixture: ComponentFixture<ClientsListComponent>;
+  let httpMock: HttpTestingController;
+
+  const el = () => fixture.nativeElement as HTMLElement;
+  const rows = () => Array.from(el().querySelectorAll('tbody tr'));
+
+  const loadWith = (clients: Client[]) => {
+    httpMock.expectOne(url).flush(clients);
+    fixture.detectChanges();
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ClientsListComponent]
-    })
-    .compileComponents();
+      imports: [ClientsListComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ClientsListComponent);
     component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => httpMock.verify());
+
+  it('lists clients newest first with their status', () => {
+    loadWith([
+      client({ firstName: 'Old', createdAt: '2026-11-01T10:00:00', serviceStatus: 'VERIFIED' }),
+      client({ firstName: 'New', createdAt: '2026-12-10T10:00:00', serviceStatus: 'NEEDS_REVIEW' }),
+    ]);
+
+    expect(rows().length).toBe(2);
+    expect(rows()[0].textContent).toContain('New Ortiz');
+    expect(rows()[0].textContent).toContain('Needs review');
+    expect(rows()[0].textContent).toContain('(305) 555-1234');
+    expect(rows()[1].textContent).toContain('Verified');
+  });
+
+  it('counts clients per status in the summary cards', () => {
+    loadWith([
+      client({ serviceStatus: 'LINK_SENT' }),
+      client({ serviceStatus: 'LINK_SENT' }),
+      client({ serviceStatus: 'NEEDS_REVIEW' }),
+      client({ serviceStatus: 'VERIFIED' }),
+      client({ serviceStatus: 'LINK_EXPIRED' }),
+    ]);
+
+    const values = Array.from(el().querySelectorAll('.stat__value')).map(v => v.textContent?.trim());
+    expect(values).toEqual(['2', '1', '1']);
+  });
+
+  it('filters by name, ignoring case and accents', () => {
+    loadWith([client({ firstName: 'José', lastName: 'Pérez' }), client({ firstName: 'Ana', lastName: 'Ortiz' })]);
+
+    component.onSearch('jose pe');
+    fixture.detectChanges();
+    expect(rows().length).toBe(1);
+    expect(rows()[0].textContent).toContain('José Pérez');
+
+    component.onSearch('zzz');
+    fixture.detectChanges();
+    expect(el().textContent).toContain('No clients match "zzz"');
+  });
+
+  it('shows an empty state when there are no clients', () => {
+    loadWith([]);
+    expect(el().textContent).toContain('No clients yet.');
+  });
+
+  it('offers a retry when loading fails', () => {
+    httpMock.expectOne(url).flush({}, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+    expect(el().textContent).toContain("Couldn't load your clients.");
+
+    (el().querySelector('.state .link') as HTMLButtonElement).click();
+    loadWith([client({})]);
+    expect(rows().length).toBe(1);
+  });
+
+  describe('new client', () => {
+    beforeEach(() => {
+      loadWith([]);
+      component.openNewClient();
+      component.form.setValue({
+        firstName: ' Daniela ',
+        lastName: 'Ortiz',
+        email: 'Daniela@Example.com',
+        phone: '+1 (305) 555-9876',
+      });
+    });
+
+    it('creates the client with normalized data and adds it to the list', () => {
+      component.saveClient();
+
+      const req = httpMock.expectOne(url);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({
+        firstName: 'Daniela',
+        lastName: 'Ortiz',
+        email: 'daniela@example.com',
+        phone: '3055559876',
+      });
+      req.flush(client({ firstName: 'Daniela', phone: '3055559876' }));
+      fixture.detectChanges();
+
+      expect(rows().length).toBe(1);
+      expect(rows()[0].textContent).toContain('Daniela Ortiz');
+      expect((el().querySelector('dialog') as HTMLDialogElement).open).toBeFalse();
+    });
+
+    it('marks the email as taken on CLIENT_EMAIL_TAKEN', () => {
+      component.saveClient();
+      httpMock.expectOne(url).flush(
+        { status: 409, code: 'CLIENT_EMAIL_TAKEN' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      expect(component.form.controls.email.hasError('taken')).toBeTrue();
+      expect((el().querySelector('dialog') as HTMLDialogElement).open).toBeTrue();
+    });
+
+    it('does not call the API with an invalid phone', () => {
+      component.form.controls.phone.setValue('123');
+      component.saveClient();
+      httpMock.expectNone(url);
+      expect(component.showError('phone', 'phone')).toBeTrue();
+    });
+  });
+});
+
+describe('formatPhone', () => {
+  it('formats 10 digits and leaves anything else as is', () => {
+    expect(formatPhone('3055551234')).toBe('(305) 555-1234');
+    expect(formatPhone('32323233')).toBe('32323233');
   });
 });

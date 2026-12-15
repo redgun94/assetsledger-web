@@ -12,6 +12,12 @@
   --pine-dark: #0b4a3b;
   --pine-tint: #e3f0ec;
   --danger: #b42318;
+  --info: #1d4e89;
+  --info-tint: #e4ecf6;
+  --warning: #9a4a06;
+  --warning-tint: #fbefd9;
+  --neutral-tint: #e9edeb;
+  --line-soft: #e7ecea;
   --radius: 8px;
   --sans: 'IBM Plex Sans', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', monospace;
@@ -19,4 +25,115 @@
 
 body {
   margin: 0;
+}
+
+/*
+ * Shared form controls and buttons, used by the authenticated pages.
+ * (login, register and profile-form still carry their own copies.)
+ */
+.btn {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius);
+  font: 600 15px var(--sans);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  background: var(--pine);
+  color: #ffffff;
+}
+
+.btn--primary:hover {
+  background: var(--pine-dark);
+}
+
+.btn--primary:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.btn--secondary {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.btn--secondary:hover {
+  background: var(--ground);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font: 400 15px var(--sans);
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.field__input::placeholder {
+  color: #8a9792;
+}
+
+.field__input:hover {
+  border-color: var(--muted);
+}
+
+.field__input:focus {
+  outline: none;
+  border-color: var(--pine);
+  box-shadow: 0 0 0 3px var(--pine-tint);
+}
+
+.field__input--invalid,
+.field__input--invalid:hover {
+  border-color: var(--danger);
+}
+
+.field__error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.form__alert {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: #fef3f2;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

@@ -1,0 +1,23 @@
+import {inject, Injectable} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {Observable} from 'rxjs';
+import {environment} from '../../../environments/environment';
+import {Client, ClientRequest} from './models';
+
+/** Clients of the signed-in loan officer (/me/clients). The JWT identifies the loan officer. */
+@Injectable({
+  providedIn: 'root',
+})
+export class ClientService {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/me/clients`;
+
+  list(): Observable<Client[]> {
+    return this.http.get<Client[]>(this.apiUrl);
+  }
+
+  /** 409 CLIENT_EMAIL_TAKEN when this loan officer already has a client with that email. */
+  create(request: ClientRequest): Observable<Client> {
+    return this.http.post<Client>(this.apiUrl, request);
+  }
+}
