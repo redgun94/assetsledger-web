@@ -11,14 +11,17 @@
       }
     </div>
 
-    @if (profile(); as profile) {
-      <div class="nav__user">
-        <div class="nav__name">{{ profile.fullName }}</div>
-        @if (profile.nmls) {
-          <div class="nav__nmls">NMLS {{ profile.nmls }}</div>
-        }
-      </div>
-    }
+    <div class="nav__footer">
+      @if (profile(); as profile) {
+        <div class="nav__user">
+          <div class="nav__name">{{ profile.fullName }}</div>
+          @if (profile.nmls) {
+            <div class="nav__nmls">NMLS {{ profile.nmls }}</div>
+          }
+        </div>
+      }
+      <button type="button" class="nav__link nav__signout" (click)="signOut()">Sign out</button>
+    </div>
   </nav>
 
   <main class="shell__main">

@@ -47,11 +47,13 @@
   text-decoration: none;
 }
 
-a.nav__link:hover {
+a.nav__link:hover,
+.nav__signout:hover {
   background: #1c2e28;
 }
 
-a.nav__link:focus-visible {
+a.nav__link:focus-visible,
+.nav__signout:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
@@ -68,13 +70,29 @@ a.nav__link--active:hover {
   cursor: default;
 }
 
+.nav__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #2c3d37;
+}
+
 .nav__user {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-top: auto;
-  padding: 12px;
-  border-top: 1px solid #2c3d37;
+  padding: 0 12px 8px;
+}
+
+.nav__signout {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .nav__name {
