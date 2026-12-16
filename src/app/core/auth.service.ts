@@ -69,6 +69,17 @@ export class AuthService {
     return this.http.post<UserResponse>(apiUrl, registerData);
   }
 
+  /**
+   * The user chose to leave: the API closes their sessions on every device.
+   * Best effort: this browser is signed out right away, even if the API cannot be reached.
+   */
+  signOut(): void {
+    // Subscribe before clearing: the interceptor reads the token when the request starts.
+    this.http.post<void>(`${environment.apiUrl}/auth/logout`, null).subscribe({error: () => undefined});
+    this.clearSession();
+  }
+
+  /** Only clears this browser's session, e.g. when the API already rejected the token. */
   logout(): void{
     this.clearSession();
   }

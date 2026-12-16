@@ -23,7 +23,7 @@ export class LayoutComponent {
 
   /** No returnUrl here: the user left on purpose, and someone else may sign in next. */
   signOut(): void {
-    this.authService.logout();
+    this.authService.signOut();
     this.router.navigate(['/login']);
   }
 }

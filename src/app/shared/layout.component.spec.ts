@@ -47,12 +47,12 @@ describe('LayoutComponent', () => {
 
   it('clears the session and goes to login on sign out', () => {
     httpMock.match(() => true);
-    const logout = spyOn(TestBed.inject(AuthService), 'logout');
+    const signOut = spyOn(TestBed.inject(AuthService), 'signOut');
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.nav__signout')!.click();
 
-    expect(logout).toHaveBeenCalledTimes(1);
+    expect(signOut).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledOnceWith(['/login']);
   });
 });

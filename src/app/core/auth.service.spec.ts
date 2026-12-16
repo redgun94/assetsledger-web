@@ -1,8 +1,9 @@
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 
+import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { environment } from '../../environments/environment';
 
@@ -12,7 +13,7 @@ describe('AuthService', () => {
 
   const setup = () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), provideRouter([])],
     });
     service = TestBed.inject(AuthService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -65,6 +66,23 @@ describe('AuthService', () => {
 
     service.logout();
     expect(sessionStorage.getItem('assetsledger.token')).toBeNull();
+  });
+
+  it('signs out on the API with the token and clears the session without waiting', () => {
+    localStorage.setItem('assetsledger.token', 'abc');
+    localStorage.setItem('assetsledger.expiresAt', String(Date.now() + 60_000));
+    localStorage.setItem('assetsledger.accountStatus', 'ACTIVE');
+    setup();
+
+    service.signOut();
+
+    expect(service.isLoggedIn()).toBeFalse();
+    expect(localStorage.getItem('assetsledger.token')).toBeNull();
+    const req = httpMock.expectOne(`${environment.apiUrl}/auth/logout`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer abc');
+    // A failing API must not surface an error: the user is already signed out here.
+    req.flush({}, { status: 500, statusText: 'Error' });
   });
 
   it('restores a session kept in sessionStorage', () => {
