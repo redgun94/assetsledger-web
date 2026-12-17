@@ -8,16 +8,14 @@
         <input
           id="clientFirstName"
           class="field__input"
-          [class.field__input--invalid]="showError('firstName', 'required') || showError('firstName', 'server')"
+          [class.field__input--invalid]="errorFor('firstName')"
           formControlName="firstName"
           autocomplete="off"
-          [attr.aria-invalid]="showError('firstName', 'required') || showError('firstName', 'server')"
+          [attr.aria-invalid]="errorFor('firstName') !== null"
           aria-describedby="clientFirstName-error"
         />
-        @if (showError('firstName', 'required')) {
-          <p id="clientFirstName-error" class="field__error">First name is required.</p>
-        } @else if (serverErrorFor('firstName')) {
-          <p id="clientFirstName-error" class="field__error">{{ serverErrorFor('firstName') }}</p>
+        @if (errorFor('firstName'); as error) {
+          <p id="clientFirstName-error" class="field__error">{{ error }}</p>
         }
       </div>
       <div class="field">
@@ -25,16 +23,14 @@
         <input
           id="clientLastName"
           class="field__input"
-          [class.field__input--invalid]="showError('lastName', 'required') || showError('lastName', 'server')"
+          [class.field__input--invalid]="errorFor('lastName')"
           formControlName="lastName"
           autocomplete="off"
-          [attr.aria-invalid]="showError('lastName', 'required') || showError('lastName', 'server')"
+          [attr.aria-invalid]="errorFor('lastName') !== null"
           aria-describedby="clientLastName-error"
         />
-        @if (showError('lastName', 'required')) {
-          <p id="clientLastName-error" class="field__error">Last name is required.</p>
-        } @else if (serverErrorFor('lastName')) {
-          <p id="clientLastName-error" class="field__error">{{ serverErrorFor('lastName') }}</p>
+        @if (errorFor('lastName'); as error) {
+          <p id="clientLastName-error" class="field__error">{{ error }}</p>
         }
       </div>
     </div>
@@ -44,45 +40,157 @@
       <input
         id="clientEmail"
         class="field__input"
-        [class.field__input--invalid]="showError('email', 'required') || showError('email', 'email') || showError('email', 'taken') || showError('email', 'server')"
-        type="email"
+        [class.field__input--invalid]="errorFor('email')"
         formControlName="email"
         autocomplete="off"
-        [attr.aria-invalid]="showError('email', 'required') || showError('email', 'email') || showError('email', 'taken') || showError('email', 'server')"
+        type="email"
+        [attr.aria-invalid]="errorFor('email') !== null"
         aria-describedby="clientEmail-error"
       />
-      @if (showError('email', 'required')) {
-        <p id="clientEmail-error" class="field__error">Email is required.</p>
-      } @else if (showError('email', 'email')) {
-        <p id="clientEmail-error" class="field__error">Enter a valid email address.</p>
-      } @else if (showError('email', 'taken')) {
-        <p id="clientEmail-error" class="field__error">You already have a client with this email.</p>
-      } @else if (serverErrorFor('email')) {
-        <p id="clientEmail-error" class="field__error">{{ serverErrorFor('email') }}</p>
+      @if (errorFor('email'); as error) {
+        <p id="clientEmail-error" class="field__error">{{ error }}</p>
       }
     </div>
 
+    <div class="dialog__row">
+      <div class="field">
+        <label class="field__label" for="clientPhone">Phone</label>
+        <input
+          id="clientPhone"
+          class="field__input"
+          [class.field__input--invalid]="errorFor('phone')"
+          formControlName="phone"
+          autocomplete="off"
+          type="tel"
+          inputmode="tel"
+          placeholder="+1 (555) 000-0000"
+          [attr.aria-invalid]="errorFor('phone') !== null"
+          aria-describedby="clientPhone-error"
+        />
+        @if (errorFor('phone'); as error) {
+          <p id="clientPhone-error" class="field__error">{{ error }}</p>
+        }
+      </div>
+      <div class="field">
+        <label class="field__label" for="clientSsnLast4">SSN (last 4 digits)</label>
+        <input
+          id="clientSsnLast4"
+          class="field__input"
+          [class.field__input--invalid]="errorFor('ssnLast4')"
+          formControlName="ssnLast4"
+          autocomplete="off"
+          inputmode="numeric"
+          maxlength="4"
+          placeholder="1234"
+          [attr.aria-invalid]="errorFor('ssnLast4') !== null"
+          aria-describedby="clientSsnLast4-error"
+        />
+        @if (errorFor('ssnLast4'); as error) {
+          <p id="clientSsnLast4-error" class="field__error">{{ error }}</p>
+        }
+      </div>
+    </div>
+
     <div class="field">
-      <label class="field__label" for="clientPhone">Phone</label>
+      <label class="field__label" for="clientStreet">Street</label>
       <input
-        id="clientPhone"
+        id="clientStreet"
         class="field__input"
-        [class.field__input--invalid]="showError('phone', 'required') || showError('phone', 'phone') || showError('phone', 'server')"
-        type="tel"
-        formControlName="phone"
+        [class.field__input--invalid]="errorFor('street')"
+        formControlName="street"
         autocomplete="off"
-        inputmode="tel"
-        placeholder="+1 (555) 000-0000"
-        [attr.aria-invalid]="showError('phone', 'required') || showError('phone', 'phone') || showError('phone', 'server')"
-        aria-describedby="clientPhone-error"
+        [attr.aria-invalid]="errorFor('street') !== null"
+        aria-describedby="clientStreet-error"
       />
-      @if (showError('phone', 'required')) {
-        <p id="clientPhone-error" class="field__error">Phone is required.</p>
-      } @else if (showError('phone', 'phone')) {
-        <p id="clientPhone-error" class="field__error">Enter a 10-digit US phone number.</p>
-      } @else if (serverErrorFor('phone')) {
-        <p id="clientPhone-error" class="field__error">{{ serverErrorFor('phone') }}</p>
+      @if (errorFor('street'); as error) {
+        <p id="clientStreet-error" class="field__error">{{ error }}</p>
       }
+    </div>
+
+    <div class="dialog__row dialog__row--address">
+      <div class="field">
+        <label class="field__label" for="clientCity">City</label>
+        <input
+          id="clientCity"
+          class="field__input"
+          [class.field__input--invalid]="errorFor('city')"
+          formControlName="city"
+          autocomplete="off"
+          [attr.aria-invalid]="errorFor('city') !== null"
+          aria-describedby="clientCity-error"
+        />
+        @if (errorFor('city'); as error) {
+          <p id="clientCity-error" class="field__error">{{ error }}</p>
+        }
+      </div>
+      <div class="field">
+        <label class="field__label" for="clientState">State</label>
+        <input
+          id="clientState"
+          class="field__input"
+          [class.field__input--invalid]="errorFor('state')"
+          formControlName="state"
+          autocomplete="off"
+          maxlength="2"
+          placeholder="FL"
+          [attr.aria-invalid]="errorFor('state') !== null"
+          aria-describedby="clientState-error"
+        />
+        @if (errorFor('state'); as error) {
+          <p id="clientState-error" class="field__error">{{ error }}</p>
+        }
+      </div>
+      <div class="field">
+        <label class="field__label" for="clientZipCode">ZIP</label>
+        <input
+          id="clientZipCode"
+          class="field__input"
+          [class.field__input--invalid]="errorFor('zipCode')"
+          formControlName="zipCode"
+          autocomplete="off"
+          inputmode="numeric"
+          maxlength="10"
+          placeholder="33101"
+          [attr.aria-invalid]="errorFor('zipCode') !== null"
+          aria-describedby="clientZipCode-error"
+        />
+        @if (errorFor('zipCode'); as error) {
+          <p id="clientZipCode-error" class="field__error">{{ error }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="dialog__row">
+      <div class="field">
+        <label class="field__label" for="clientLoanNumber">Active loan # <span class="field__optional">(optional)</span></label>
+        <input
+          id="clientLoanNumber"
+          class="field__input"
+          [class.field__input--invalid]="errorFor('loanNumber')"
+          formControlName="loanNumber"
+          autocomplete="off"
+          [attr.aria-invalid]="errorFor('loanNumber') !== null"
+          aria-describedby="clientLoanNumber-error"
+        />
+        @if (errorFor('loanNumber'); as error) {
+          <p id="clientLoanNumber-error" class="field__error">{{ error }}</p>
+        }
+      </div>
+      <div class="field">
+        <label class="field__label" for="clientLender">Lender <span class="field__optional">(optional)</span></label>
+        <input
+          id="clientLender"
+          class="field__input"
+          [class.field__input--invalid]="errorFor('lender')"
+          formControlName="lender"
+          autocomplete="off"
+          [attr.aria-invalid]="errorFor('lender') !== null"
+          aria-describedby="clientLender-error"
+        />
+        @if (errorFor('lender'); as error) {
+          <p id="clientLender-error" class="field__error">{{ error }}</p>
+        }
+      </div>
     </div>
 
     @if (formError(); as error) {

@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
+import {Subscription} from 'rxjs';
 import {formatPhone} from '../../../shared/phone';
 import {RelativeDayPipe} from '../../../shared/relative-day.pipe';
 import {StatusBadgeComponent} from '../../../shared/status-badge.component';
@@ -41,6 +42,8 @@ export class ClientsListComponent {
   readonly clients = signal<Client[]>([]);
   readonly loadState = signal<LoadState>('loading');
   readonly query = signal('');
+  readonly showDeactivated = signal(false);
+  private loading?: Subscription;
 
   readonly visibleClients = computed(() => {
     const q = normalizeSearch(this.query());
@@ -49,7 +52,7 @@ export class ClientsListComponent {
   });
 
   readonly counts = computed(() => {
-    const count = (status: Client['serviceStatus']) => this.clients().filter(c => c.serviceStatus === status).length;
+    const count = (status: Client['serviceStatus']) => this.clients().filter(c => !c.deletedAt && c.serviceStatus === status).length;
     return {waiting: count('LINK_SENT'), review: count('NEEDS_REVIEW'), verified: count('VERIFIED')};
   });
 
@@ -58,9 +61,11 @@ export class ClientsListComponent {
   }
 
   load(): void {
+    // Toggling quickly must not let an older response win.
+    this.loading?.unsubscribe();
     this.loadState.set('loading');
-    this.clientService
-      .list()
+    this.loading = this.clientService
+      .list(this.showDeactivated())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: clients => {
@@ -70,6 +75,11 @@ export class ClientsListComponent {
         },
         error: () => this.loadState.set('error'),
       });
+  }
+
+  onShowDeactivated(show: boolean): void {
+    this.showDeactivated.set(show);
+    this.load();
   }
 
   onSearch(value: string): void {

@@ -13,6 +13,14 @@
       [value]="query()"
       (input)="onSearch($any($event.target).value)"
     />
+    <label class="header__check">
+      <input
+        type="checkbox"
+        [checked]="showDeactivated()"
+        (change)="onShowDeactivated($any($event.target).checked)"
+      />
+      Show deactivated
+    </label>
     <button type="button" class="btn btn--primary" (click)="clientDialog().open()">New client</button>
   </div>
 </header>
@@ -65,7 +73,7 @@
           </thead>
           <tbody>
             @for (client of visibleClients(); track client.id) {
-              <tr>
+              <tr [class.table__row--deactivated]="client.deletedAt">
                 <td class="table__name">
                   <a [routerLink]="['/clients', client.id]">{{ client.firstName }} {{ client.lastName }}</a>
                 </td>
@@ -73,7 +81,13 @@
                   <div>{{ client.email }}</div>
                   <div class="table__mono">{{ formatPhone(client.phone) }}</div>
                 </td>
-                <td><app-status-badge [status]="client.serviceStatus" /></td>
+                <td>
+                  @if (client.deletedAt) {
+                    <span class="deactivated">Deactivated</span>
+                  } @else {
+                    <app-status-badge [status]="client.serviceStatus" />
+                  }
+                </td>
                 <td class="table__muted">{{ client.createdAt | relativeDay }}</td>
               </tr>
             }

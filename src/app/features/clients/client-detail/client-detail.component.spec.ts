@@ -15,6 +15,11 @@ const CLIENT: Client = {
   phone: '3055551234',
   serviceStatus: 'LINK_SENT',
   createdAt: '2026-12-14T09:05:00',
+  ssnLast4: '1234',
+  address: { street: '200 S Biscayne Blvd', city: 'Miami', state: 'FL', zipCode: '33131' },
+  loanNumber: 'LN-20458',
+  lender: null,
+  deletedAt: null,
 };
 
 describe('ClientDetailComponent', () => {
@@ -67,6 +72,25 @@ describe('ClientDetailComponent', () => {
     fixture.detectChanges();
     expect(text()).toContain('Connected');
     expect(text()).toContain('authorized read-only access');
+  });
+
+  it('shows the client details with the SSN masked', () => {
+    httpMock.expectOne(url).flush(CLIENT);
+    fixture.detectChanges();
+    expect(text()).toContain('•••-••-1234');
+    expect(text()).toContain('200 S Biscayne Blvd');
+    expect(text()).toContain('Miami, FL 33131');
+    expect(text()).toContain('LN-20458');
+  });
+
+  it('shows a deactivated client as read-only', () => {
+    httpMock.expectOne(url).flush({ ...CLIENT, deletedAt: '2026-12-15T10:30:00' });
+    fixture.detectChanges();
+    expect(text()).toContain('Client deactivated');
+    expect(text()).toContain('12/15 · 10:30');
+    const actions = (fixture.nativeElement as HTMLElement).querySelector('.header__actions')!.textContent;
+    expect(actions).not.toContain('Edit');
+    expect(actions).not.toContain('Deactivate');
   });
 
   it('shows not found on 404', () => {

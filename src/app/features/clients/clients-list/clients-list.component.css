@@ -45,6 +45,21 @@
   max-width: 100%;
 }
 
+.header__check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.header__check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--pine);
+}
+
 /* Summary cards */
 .stats {
   display: grid;
@@ -125,6 +140,21 @@
 
 .table__name a:hover {
   text-decoration: underline;
+}
+
+.table__row--deactivated td {
+  background: var(--ground);
+  color: var(--muted);
+}
+
+.deactivated {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--neutral-tint);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .table__mono {

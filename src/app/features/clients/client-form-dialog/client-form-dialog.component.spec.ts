@@ -16,6 +16,11 @@ const CLIENT: Client = {
   phone: '3055551234',
   serviceStatus: 'LINK_SENT',
   createdAt: '2026-12-14T09:05:00',
+  ssnLast4: '1234',
+  address: { street: '200 S Biscayne Blvd', city: 'Miami', state: 'FL', zipCode: '33131' },
+  loanNumber: 'LN-20458',
+  lender: null,
+  deletedAt: null,
 };
 
 describe('ClientFormDialogComponent', () => {
@@ -51,6 +56,13 @@ describe('ClientFormDialogComponent', () => {
         lastName: 'Ortiz',
         email: 'Daniela@Example.com',
         phone: '+1 (305) 555-9876',
+        ssnLast4: '1234',
+        street: ' 200 S Biscayne Blvd ',
+        city: 'Miami',
+        state: 'fl',
+        zipCode: '33131',
+        loanNumber: ' LN-20458 ',
+        lender: ' ',
       });
       fixture.detectChanges();
     });
@@ -66,6 +78,10 @@ describe('ClientFormDialogComponent', () => {
         lastName: 'Ortiz',
         email: 'daniela@example.com',
         phone: '3055559876',
+        ssnLast4: '1234',
+        address: CLIENT.address,
+        loanNumber: 'LN-20458',
+        lender: null,
       });
       req.flush(CLIENT);
 
@@ -89,7 +105,26 @@ describe('ClientFormDialogComponent', () => {
       component.form.controls.phone.setValue('123');
       component.save();
       httpMock.expectNone(url);
-      expect(component.showError('phone', 'phone')).toBeTrue();
+      expect(component.errorFor('phone')).toBe('Enter a 10-digit US phone number.');
+    });
+
+    it('requires the last 4 SSN digits and the address, but not the loan or lender', () => {
+      component.form.patchValue({ ssnLast4: '12a4', street: '', loanNumber: '', lender: '' });
+      component.save();
+      httpMock.expectNone(url);
+      expect(component.errorFor('ssnLast4')).toBe('Enter only the last 4 digits.');
+      expect(component.errorFor('street')).toBe('Street is required.');
+      expect(component.errorFor('loanNumber')).toBeNull();
+      expect(component.errorFor('lender')).toBeNull();
+    });
+
+    it('shows API errors of the nested address under their field', () => {
+      component.save();
+      httpMock.expectOne(url).flush(
+        { status: 400, errors: { 'address.city': 'must not be blank' } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      expect(component.errorFor('city')).toBe('must not be blank');
     });
   });
 
@@ -102,6 +137,10 @@ describe('ClientFormDialogComponent', () => {
       lastName: 'Ortiz',
       email: 'ana@example.com',
       phone: '(305) 555-1234',
+      ssnLast4: '1234',
+      ...CLIENT.address!,
+      loanNumber: 'LN-20458',
+      lender: '',
     });
 
     component.form.controls.firstName.setValue('Anabel');
@@ -114,6 +153,10 @@ describe('ClientFormDialogComponent', () => {
       lastName: 'Ortiz',
       email: 'ana@example.com',
       phone: '3055551234',
+      ssnLast4: '1234',
+      address: CLIENT.address,
+      loanNumber: 'LN-20458',
+      lender: null,
     });
     req.flush({ ...CLIENT, firstName: 'Anabel' });
     expect(saved[0].firstName).toBe('Anabel');
@@ -123,6 +166,6 @@ describe('ClientFormDialogComponent', () => {
     component.open(CLIENT);
     component.close();
     component.open();
-    expect(component.form.getRawValue()).toEqual({ firstName: '', lastName: '', email: '', phone: '' });
+    expect(Object.values(component.form.getRawValue()).every(value => value === '')).toBeTrue();
   });
 });

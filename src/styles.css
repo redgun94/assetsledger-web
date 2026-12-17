@@ -95,6 +95,11 @@ body {
   font-weight: 600;
 }
 
+.field__optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .field__input {
   box-sizing: border-box;
   width: 100%;
@@ -184,6 +189,10 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+.dialog__row--address {
+  grid-template-columns: 2fr 1fr 1.4fr;
 }
 
 .dialog__text {

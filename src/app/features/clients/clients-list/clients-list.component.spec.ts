@@ -17,6 +17,11 @@ const client = (overrides: Partial<Client>): Client => ({
   phone: '3055551234',
   serviceStatus: 'NO_ACTION',
   createdAt: '2026-12-01T10:00:00',
+  ssnLast4: '1234',
+  address: { street: '200 S Biscayne Blvd', city: 'Miami', state: 'FL', zipCode: '33131' },
+  loanNumber: 'LN-20458',
+  lender: null,
+  deletedAt: null,
   ...overrides,
 });
 
@@ -79,6 +84,34 @@ describe('ClientsListComponent', () => {
     expect(values).toEqual(['2', '1', '1']);
   });
 
+  it('shows deactivated clients only when asked, without counting them', () => {
+    const active = client({ firstName: 'Active', serviceStatus: 'VERIFIED' });
+    const gone = client({ firstName: 'Gone', serviceStatus: 'VERIFIED', deletedAt: '2026-12-15T10:00:00' });
+    loadWith([active]);
+
+    const check = el().querySelector<HTMLInputElement>('.header__check input')!;
+    check.click();
+    httpMock.expectOne(`${url}?includeDeactivated=true`).flush([active, gone]);
+    fixture.detectChanges();
+
+    expect(rows().length).toBe(2);
+    expect(rows().find(r => r.textContent?.includes('Gone'))?.textContent).toContain('Deactivated');
+    expect(component.counts().verified).toBe(1);
+
+    check.click();
+    loadWith([active]);
+    expect(rows().length).toBe(1);
+  });
+
+  it('ignores an older response after toggling again', () => {
+    loadWith([]);
+    component.onShowDeactivated(true);
+    const older = httpMock.expectOne(`${url}?includeDeactivated=true`);
+    component.onShowDeactivated(false);
+    expect(older.cancelled).toBeTrue();
+    loadWith([]);
+  });
+
   it('filters by name, ignoring case and accents', () => {
     loadWith([client({ firstName: 'José', lastName: 'Pérez' }), client({ firstName: 'Ana', lastName: 'Ortiz' })]);
 
@@ -114,7 +147,8 @@ describe('ClientsListComponent', () => {
     expect(el().querySelector('dialog')!.open).toBeTrue();
 
     component.clientDialog().form.setValue({
-      firstName: 'Daniela', lastName: 'Ortiz', email: 'daniela@example.com', phone: '3055559876',
+      firstName: 'Daniela', lastName: 'Ortiz', email: 'daniela@example.com', phone: '3055559876', ssnLast4: '1234',
+      street: '1 Main St', city: 'Miami', state: 'FL', zipCode: '33131', loanNumber: '', lender: '',
     });
     component.clientDialog().save();
     httpMock.expectOne({ method: 'POST', url }).flush(client({ firstName: 'Daniela' }));

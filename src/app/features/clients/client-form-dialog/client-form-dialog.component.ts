@@ -17,7 +17,31 @@ import {formatPhone, normalizePhone, phoneValidator} from '../../../shared/phone
 import {ClientService} from '../client.service';
 import {Client, ClientRequest} from '../models';
 
-type ClientField = keyof ClientRequest;
+/** Label of each form field, as used in its "is required" message. */
+const LABELS = {
+  firstName: 'First name',
+  lastName: 'Last name',
+  email: 'Email',
+  phone: 'Phone',
+  ssnLast4: 'SSN',
+  street: 'Street',
+  city: 'City',
+  state: 'State',
+  zipCode: 'ZIP',
+  loanNumber: 'Loan number',
+  lender: 'Lender',
+};
+
+type ClientField = keyof typeof LABELS;
+
+/** Messages for values with the wrong format. */
+const INVALID: Partial<Record<ClientField, string>> = {
+  email: 'Enter a valid email address.',
+  phone: 'Enter a 10-digit US phone number.',
+  ssnLast4: 'Enter only the last 4 digits.',
+  state: 'Use 2 letters.',
+  zipCode: 'Enter a valid ZIP.',
+};
 
 /** Modal form to add a client or edit an existing one. */
 @Component({
@@ -42,6 +66,13 @@ export class ClientFormDialogComponent {
     lastName: ['', [Validators.required, Validators.maxLength(150)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     phone: ['', [Validators.required, phoneValidator]],
+    ssnLast4: ['', [Validators.required, Validators.pattern(/^\d{4}$/)]],
+    street: ['', [Validators.required, Validators.maxLength(150)]],
+    city: ['', [Validators.required, Validators.maxLength(100)]],
+    state: ['', [Validators.required, Validators.pattern(/^\s*[A-Za-z]{2}\s*$/)]],
+    zipCode: ['', [Validators.required, Validators.pattern(/^\s*\d{5}(-\d{4})?\s*$/)]],
+    loanNumber: ['', [Validators.maxLength(50)]],
+    lender: ['', [Validators.maxLength(150)]],
   });
   readonly saving = signal(false);
   readonly formError = signal<string | null>(null);
@@ -60,6 +91,13 @@ export class ClientFormDialogComponent {
             lastName: client.lastName,
             email: client.email,
             phone: formatPhone(client.phone),
+            ssnLast4: client.ssnLast4 ?? '',
+            street: client.address?.street ?? '',
+            city: client.address?.city ?? '',
+            state: client.address?.state ?? '',
+            zipCode: client.address?.zipCode ?? '',
+            loanNumber: client.loanNumber ?? '',
+            lender: client.lender ?? '',
           }
         : {},
     );
@@ -71,14 +109,22 @@ export class ClientFormDialogComponent {
     this.dialog().nativeElement.close();
   }
 
-  /** Field has an error and the user already interacted with it. */
-  showError(field: ClientField, error: string): boolean {
-    const control = this.form.controls[field];
-    return control.hasError(error) && (control.touched || control.dirty);
-  }
-
-  serverErrorFor(field: ClientField): string | null {
-    return this.form.controls[field].getError('server') ?? null;
+  /** Message to show under a field once the user interacted with it; null when there is nothing to say. */
+  errorFor(field: ClientField): string | null {
+    const {errors, touched, dirty} = this.form.controls[field];
+    if (!errors || !(touched || dirty)) {
+      return null;
+    }
+    if (errors['server']) {
+      return errors['server'];
+    }
+    if (errors['required']) {
+      return `${LABELS[field]} is required.`;
+    }
+    if (errors['maxlength']) {
+      return `Use ${errors['maxlength'].requiredLength} characters or fewer.`;
+    }
+    return INVALID[field] ?? 'Check this value.';
   }
 
   save(): void {
@@ -87,13 +133,22 @@ export class ClientFormDialogComponent {
       return;
     }
 
-    const {firstName, lastName, email, phone} = this.form.getRawValue();
+    const value = this.form.getRawValue();
     const request: ClientRequest = {
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      email: email.trim().toLowerCase(),
+      firstName: value.firstName.trim(),
+      lastName: value.lastName.trim(),
+      email: value.email.trim().toLowerCase(),
       // Non-null: phoneValidator passed.
-      phone: normalizePhone(phone)!,
+      phone: normalizePhone(value.phone)!,
+      ssnLast4: value.ssnLast4,
+      address: {
+        street: value.street.trim(),
+        city: value.city.trim(),
+        state: value.state.trim().toUpperCase(),
+        zipCode: value.zipCode.trim(),
+      },
+      loanNumber: value.loanNumber.trim() || null,
+      lender: value.lender.trim() || null,
     };
     const editing = this.editing();
 
@@ -129,7 +184,9 @@ export class ClientFormDialogComponent {
   /** Shows the API's per-field validation messages under each input. */
   private applyFieldErrors(err: HttpErrorResponse): boolean {
     let applied = false;
-    for (const [field, message] of Object.entries<string>(err.error?.errors ?? {})) {
+    for (const [path, message] of Object.entries<string>(err.error?.errors ?? {})) {
+      // The address is nested in the request but flat in the form.
+      const field = path.replace(/^address\./, '');
       if (field in this.form.controls) {
         const control = this.form.controls[field as ClientField];
         control.setErrors({...control.errors, server: message});

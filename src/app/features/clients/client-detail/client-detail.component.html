@@ -6,7 +6,7 @@
   }
   @case ('notFound') {
     <div class="page-state">
-      <strong>Client not found.</strong> It may have been deactivated.
+      <strong>Client not found.</strong> Check the link or pick the client from your list.
       <a class="link" routerLink="/clients">Back to clients</a>
     </div>
   }
@@ -23,13 +23,21 @@
     <div class="header__titles">
       <div class="header__name">
         <h1 class="header__title">{{ client.firstName }} {{ client.lastName }}</h1>
-        <app-status-badge [status]="client.serviceStatus" />
+        @if (client.deletedAt) {
+          <span class="pill pill--neutral">Deactivated</span>
+        } @else {
+          <app-status-badge [status]="client.serviceStatus" />
+        }
       </div>
       <div class="header__meta">{{ client.email }} · {{ formatPhone(client.phone) }}</div>
     </div>
     <div class="header__actions">
-      <button type="button" class="btn btn--secondary" (click)="editDialog.open(client)">Edit</button>
-      <button type="button" class="btn btn--secondary header__deactivate" (click)="openDeactivate()">Deactivate</button>
+      @if (!client.deletedAt) {
+        <button type="button" class="btn btn--secondary" (click)="editDialog.open(client)">Edit</button>
+        <button type="button" class="btn btn--secondary header__deactivate" (click)="openDeactivate()">
+          Deactivate
+        </button>
+      }
       <button type="button" class="btn btn--secondary" disabled title="Available once the bank report exists">
         Refresh report
       </button>
@@ -69,6 +77,34 @@
     </div>
 
     <aside class="columns__side">
+      <section class="card card--padded">
+        <h2 class="card__title">Client details</h2>
+        <dl class="details">
+          <div>
+            <dt>SSN</dt>
+            <dd class="details__mono">{{ client.ssnLast4 ? '•••-••-' + client.ssnLast4 : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Address</dt>
+            <dd>
+              @if (client.address; as address) {
+                {{ address.street }}<br />{{ address.city }}, {{ address.state }} {{ address.zipCode }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Active loan #</dt>
+            <dd class="details__mono">{{ client.loanNumber ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Lender</dt>
+            <dd>{{ client.lender ?? '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+
       @if (connection(); as connection) {
         <section class="card card--padded">
           <h2 class="card__title">Bank connection</h2>
@@ -88,6 +124,12 @@
       <section class="card card--padded">
         <h2 class="card__title">Activity</h2>
         <ul class="activity">
+          @if (client.deletedAt; as deletedAt) {
+            <li>
+              <div>Client deactivated</div>
+              <div class="activity__when">{{ formatStamp(deletedAt) }}</div>
+            </li>
+          }
           <li>
             <div>Client added</div>
             <div class="activity__when">{{ formatStamp(client.createdAt) }}</div>
@@ -106,7 +148,8 @@
       Deactivate {{ client()?.firstName }} {{ client()?.lastName }}?
     </h2>
     <p id="deactivate-text" class="dialog__text">
-      They will no longer appear in your clients. Their data is kept, but you can't reactivate them from here.
+      They will leave your client list, and you can still see them with "Show deactivated". You won't be able to edit or
+      reactivate them.
     </p>
 
     @if (deactivateError()) {
