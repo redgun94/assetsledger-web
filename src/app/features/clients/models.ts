@@ -14,7 +14,7 @@ export interface Client {
   createdAt: string;
 }
 
-/** Mirrors ClientRequestDto (POST /me/clients). */
+/** Mirrors ClientRequestDto (POST and PUT /me/clients). */
 export interface ClientRequest {
   email: string;
   firstName: string;

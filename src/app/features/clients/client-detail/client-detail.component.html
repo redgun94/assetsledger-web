@@ -6,7 +6,7 @@
   }
   @case ('notFound') {
     <div class="page-state">
-      <strong>Client not found.</strong> It may have been deleted.
+      <strong>Client not found.</strong> It may have been deactivated.
       <a class="link" routerLink="/clients">Back to clients</a>
     </div>
   }
@@ -28,6 +28,8 @@
       <div class="header__meta">{{ client.email }} · {{ formatPhone(client.phone) }}</div>
     </div>
     <div class="header__actions">
+      <button type="button" class="btn btn--secondary" (click)="editDialog.open(client)">Edit</button>
+      <button type="button" class="btn btn--secondary header__deactivate" (click)="openDeactivate()">Deactivate</button>
       <button type="button" class="btn btn--secondary" disabled title="Available once the bank report exists">
         Refresh report
       </button>
@@ -95,3 +97,27 @@
     </aside>
   </div>
 }
+
+<app-client-form-dialog #editDialog (saved)="onEdited($event)" />
+
+<dialog #deactivateDialog class="dialog" aria-labelledby="deactivate-title" aria-describedby="deactivate-text">
+  <div class="dialog__form">
+    <h2 id="deactivate-title" class="dialog__title">
+      Deactivate {{ client()?.firstName }} {{ client()?.lastName }}?
+    </h2>
+    <p id="deactivate-text" class="dialog__text">
+      They will no longer appear in your clients. Their data is kept, but you can't reactivate them from here.
+    </p>
+
+    @if (deactivateError()) {
+      <p class="form__alert" role="alert">Something went wrong. Please try again.</p>
+    }
+
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--secondary" (click)="closeDeactivate()">Cancel</button>
+      <button type="button" class="btn btn--danger" [disabled]="deactivating()" (click)="deactivate()">
+        {{ deactivating() ? 'Deactivating…' : 'Deactivate' }}
+      </button>
+    </div>
+  </div>
+</dialog>

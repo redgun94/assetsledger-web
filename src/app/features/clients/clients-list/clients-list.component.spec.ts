@@ -107,53 +107,21 @@ describe('ClientsListComponent', () => {
     expect(rows().length).toBe(1);
   });
 
-  describe('new client', () => {
-    beforeEach(() => {
-      loadWith([]);
-      component.openNewClient();
-      component.form.setValue({
-        firstName: ' Daniela ',
-        lastName: 'Ortiz',
-        email: 'Daniela@Example.com',
-        phone: '+1 (305) 555-9876',
-      });
+  it('adds a new client to the top of the list', () => {
+    loadWith([client({ firstName: 'Old' })]);
+    (el().querySelector('.header .btn--primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el().querySelector('dialog')!.open).toBeTrue();
+
+    component.clientDialog().form.setValue({
+      firstName: 'Daniela', lastName: 'Ortiz', email: 'daniela@example.com', phone: '3055559876',
     });
+    component.clientDialog().save();
+    httpMock.expectOne({ method: 'POST', url }).flush(client({ firstName: 'Daniela' }));
+    fixture.detectChanges();
 
-    it('creates the client with normalized data and adds it to the list', () => {
-      component.saveClient();
-
-      const req = httpMock.expectOne(url);
-      expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual({
-        firstName: 'Daniela',
-        lastName: 'Ortiz',
-        email: 'daniela@example.com',
-        phone: '3055559876',
-      });
-      req.flush(client({ firstName: 'Daniela', phone: '3055559876' }));
-      fixture.detectChanges();
-
-      expect(rows().length).toBe(1);
-      expect(rows()[0].textContent).toContain('Daniela Ortiz');
-      expect((el().querySelector('dialog') as HTMLDialogElement).open).toBeFalse();
-    });
-
-    it('marks the email as taken on CLIENT_EMAIL_TAKEN', () => {
-      component.saveClient();
-      httpMock.expectOne(url).flush(
-        { status: 409, code: 'CLIENT_EMAIL_TAKEN' },
-        { status: 409, statusText: 'Conflict' },
-      );
-
-      expect(component.form.controls.email.hasError('taken')).toBeTrue();
-      expect((el().querySelector('dialog') as HTMLDialogElement).open).toBeTrue();
-    });
-
-    it('does not call the API with an invalid phone', () => {
-      component.form.controls.phone.setValue('123');
-      component.saveClient();
-      httpMock.expectNone(url);
-      expect(component.showError('phone', 'phone')).toBeTrue();
-    });
+    expect(rows().length).toBe(2);
+    expect(rows()[0].textContent).toContain('Daniela Ortiz');
+    expect(el().querySelector('dialog')!.open).toBeFalse();
   });
 });

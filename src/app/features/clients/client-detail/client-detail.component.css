@@ -77,6 +77,10 @@
   cursor: not-allowed;
 }
 
+.header__deactivate {
+  color: var(--danger);
+}
+
 /* Layout */
 .columns {
   display: flex;

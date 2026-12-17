@@ -25,4 +25,14 @@ export class ClientService {
   create(request: ClientRequest): Observable<Client> {
     return this.http.post<Client>(this.apiUrl, request);
   }
+
+  /** Same errors as `create`, plus 404 as in `get`. */
+  update(id: string, request: ClientRequest): Observable<Client> {
+    return this.http.put<Client>(`${this.apiUrl}/${encodeURIComponent(id)}`, request);
+  }
+
+  /** Soft delete: the API stops returning the client but keeps its data. */
+  deactivate(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${encodeURIComponent(id)}`);
+  }
 }

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 
 import { ClientDetailComponent } from './client-detail.component';
 import { Client } from '../models';
@@ -85,5 +85,54 @@ describe('ClientDetailComponent', () => {
     httpMock.expectOne(url).flush(CLIENT);
     fixture.detectChanges();
     expect(text()).toContain('Ana Ortiz');
+  });
+
+  describe('actions', () => {
+    const button = (label: string, within = '.header') =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(`${within} button`))
+        .find(b => b.textContent?.trim() === label)!;
+    let navigate: jasmine.Spy;
+
+    beforeEach(() => {
+      navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      httpMock.expectOne(url).flush(CLIENT);
+      fixture.detectChanges();
+    });
+
+    it('shows the edited data without loading again', () => {
+      button('Edit').click();
+      fixture.detectChanges();
+      button('Save changes', 'dialog').click();
+      httpMock.expectOne({ method: 'PUT', url }).flush({ ...CLIENT, firstName: 'Anabel' });
+      fixture.detectChanges();
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe('Anabel Ortiz');
+    });
+
+    it('asks for confirmation, then deactivates and goes back to the list', () => {
+      button('Deactivate').click();
+      httpMock.expectNone({ method: 'DELETE', url });
+
+      button('Deactivate', 'dialog').click();
+      httpMock.expectOne({ method: 'DELETE', url }).flush(null, { status: 204, statusText: 'No Content' });
+      expect(navigate).toHaveBeenCalledOnceWith(['/clients']);
+    });
+
+    it('stays on the page with an error when deactivating fails', () => {
+      button('Deactivate').click();
+      button('Deactivate', 'dialog').click();
+      httpMock.expectOne({ method: 'DELETE', url }).flush({}, { status: 500, statusText: 'Error' });
+      fixture.detectChanges();
+
+      expect(text()).toContain('Something went wrong.');
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the list when the client was already deactivated', () => {
+      button('Deactivate').click();
+      button('Deactivate', 'dialog').click();
+      httpMock.expectOne({ method: 'DELETE', url }).flush({}, { status: 404, statusText: 'Not Found' });
+      expect(navigate).toHaveBeenCalledOnceWith(['/clients']);
+    });
   });
 });

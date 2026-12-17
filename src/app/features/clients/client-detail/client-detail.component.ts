@@ -1,10 +1,21 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, signal} from '@angular/core';
-import {toObservable, toSignal} from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
 import {HttpErrorResponse} from '@angular/common/http';
-import {RouterLink} from '@angular/router';
-import {catchError, map, of, startWith, switchMap} from 'rxjs';
+import {Router, RouterLink} from '@angular/router';
+import {catchError, finalize, map, of, startWith, switchMap, tap} from 'rxjs';
 import {formatPhone} from '../../../shared/phone';
 import {StatusBadgeComponent} from '../../../shared/status-badge.component';
+import {ClientFormDialogComponent} from '../client-form-dialog/client-form-dialog.component';
 import {ClientService} from '../client.service';
 import {Client, ServiceStatus} from '../models';
 
@@ -60,13 +71,16 @@ function formatStamp(value: string): string {
  */
 @Component({
   selector: 'app-client-detail',
-  imports: [RouterLink, StatusBadgeComponent],
+  imports: [ClientFormDialogComponent, RouterLink, StatusBadgeComponent],
   templateUrl: './client-detail.component.html',
   styleUrl: './client-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClientDetailComponent {
   private readonly clientService = inject(ClientService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly deactivateDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deactivateDialog');
 
   /** Bound from the `:id` route param. */
   readonly id = input.required<string>();
@@ -75,8 +89,15 @@ export class ClientDetailComponent {
   private readonly reloads = signal(0);
   private readonly request = computed(() => ({id: this.id(), reload: this.reloads()}));
 
+  /** Result of the last edit, shown instead of the loaded client without fetching again. */
+  private readonly edited = signal<Client | null>(null);
+
+  readonly deactivating = signal(false);
+  readonly deactivateError = signal(false);
+
   readonly state = toSignal(
     toObservable(this.request).pipe(
+      tap(() => this.edited.set(null)),
       switchMap(({id}) =>
         this.clientService.get(id).pipe(
           map((client): DetailState => ({kind: 'done', client})),
@@ -92,7 +113,7 @@ export class ClientDetailComponent {
 
   readonly client = computed(() => {
     const state = this.state();
-    return state.kind === 'done' ? state.client : null;
+    return state.kind === 'done' ? (this.edited() ?? state.client) : null;
   });
 
   readonly connection = computed(() => {
@@ -105,5 +126,48 @@ export class ClientDetailComponent {
 
   reload(): void {
     this.reloads.update(n => n + 1);
+  }
+
+  onEdited(client: Client): void {
+    this.edited.set(client);
+  }
+
+  openDeactivate(): void {
+    this.deactivateError.set(false);
+    this.deactivateDialog().nativeElement.showModal();
+  }
+
+  closeDeactivate(): void {
+    this.deactivateDialog().nativeElement.close();
+  }
+
+  deactivate(): void {
+    if (this.deactivating()) {
+      return;
+    }
+    this.deactivating.set(true);
+    this.deactivateError.set(false);
+    this.clientService
+      .deactivate(this.id())
+      .pipe(
+        finalize(() => this.deactivating.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.leave(),
+        error: (err: HttpErrorResponse) => {
+          // 404: already deactivated, e.g. from another tab.
+          if (err.status === 404) {
+            this.leave();
+          } else {
+            this.deactivateError.set(true);
+          }
+        },
+      });
+  }
+
+  private leave(): void {
+    this.closeDeactivate();
+    this.router.navigate(['/clients']);
   }
 }

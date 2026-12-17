@@ -3,25 +3,20 @@ import {
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {HttpErrorResponse} from '@angular/common/http';
-import {NonNullableFormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {RouterLink} from '@angular/router';
-import {finalize} from 'rxjs';
-import {apiErrorCode} from '../../../shared/api-error';
-import {formatPhone, normalizePhone, phoneValidator} from '../../../shared/phone';
+import {formatPhone} from '../../../shared/phone';
 import {RelativeDayPipe} from '../../../shared/relative-day.pipe';
 import {StatusBadgeComponent} from '../../../shared/status-badge.component';
+import {ClientFormDialogComponent} from '../client-form-dialog/client-form-dialog.component';
 import {ClientService} from '../client.service';
-import {Client, ClientRequest} from '../models';
+import {Client} from '../models';
 
 type LoadState = 'loading' | 'done' | 'error';
-type ClientField = keyof ClientRequest;
 
 /** Lowercase, without accents, so "jose" finds "José". */
 function normalizeSearch(text: string): string {
@@ -30,7 +25,7 @@ function normalizeSearch(text: string): string {
 
 @Component({
   selector: 'app-clients-list',
-  imports: [ReactiveFormsModule, RouterLink, RelativeDayPipe, StatusBadgeComponent],
+  imports: [ClientFormDialogComponent, RouterLink, RelativeDayPipe, StatusBadgeComponent],
   templateUrl: './clients-list.component.html',
   styleUrl: './clients-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,7 +33,7 @@ function normalizeSearch(text: string): string {
 export class ClientsListComponent {
   private readonly clientService = inject(ClientService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('newClientDialog');
+  readonly clientDialog = viewChild.required(ClientFormDialogComponent);
 
   readonly formatPhone = formatPhone;
 
@@ -58,19 +53,8 @@ export class ClientsListComponent {
     return {waiting: count('LINK_SENT'), review: count('NEEDS_REVIEW'), verified: count('VERIFIED')};
   });
 
-  // New client dialog
-  readonly form = inject(NonNullableFormBuilder).group({
-    firstName: ['', [Validators.required, Validators.maxLength(120)]],
-    lastName: ['', [Validators.required, Validators.maxLength(150)]],
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-    phone: ['', [Validators.required, phoneValidator]],
-  });
-  readonly saving = signal(false);
-  readonly formError = signal<string | null>(null);
-
   constructor() {
     this.load();
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.formError.set(null));
   }
 
   load(): void {
@@ -92,82 +76,7 @@ export class ClientsListComponent {
     this.query.set(value);
   }
 
-  /** Field has an error and the user already interacted with it. */
-  showError(field: ClientField, error: string): boolean {
-    const control = this.form.controls[field];
-    return control.hasError(error) && (control.touched || control.dirty);
-  }
-
-  serverErrorFor(field: ClientField): string | null {
-    return this.form.controls[field].getError('server') ?? null;
-  }
-
-  openNewClient(): void {
-    this.form.reset();
-    this.formError.set(null);
-    this.dialog().nativeElement.showModal();
-  }
-
-  closeNewClient(): void {
-    this.dialog().nativeElement.close();
-  }
-
-  saveClient(): void {
-    if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const {firstName, lastName, email, phone} = this.form.getRawValue();
-    const request: ClientRequest = {
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      email: email.trim().toLowerCase(),
-      // Non-null: phoneValidator passed.
-      phone: normalizePhone(phone)!,
-    };
-
-    this.saving.set(true);
-    this.clientService
-      .create(request)
-      .pipe(
-        finalize(() => this.saving.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: client => {
-          this.clients.update(list => [client, ...list]);
-          this.closeNewClient();
-        },
-        error: (err: HttpErrorResponse) => this.handleSaveError(err),
-      });
-  }
-
-  private handleSaveError(err: HttpErrorResponse): void {
-    if (err.status === 409 && apiErrorCode(err) === 'CLIENT_EMAIL_TAKEN') {
-      this.form.controls.email.setErrors({taken: true});
-      this.form.controls.email.markAsTouched();
-      return;
-    }
-    if (err.status === 400 && this.applyFieldErrors(err)) {
-      return;
-    }
-    this.formError.set(
-      err.status === 400 ? 'Please check the details and try again.' : 'Something went wrong. Please try again.',
-    );
-  }
-
-  /** Shows the API's per-field validation messages under each input. */
-  private applyFieldErrors(err: HttpErrorResponse): boolean {
-    let applied = false;
-    for (const [field, message] of Object.entries<string>(err.error?.errors ?? {})) {
-      if (field in this.form.controls) {
-        const control = this.form.controls[field as ClientField];
-        control.setErrors({...control.errors, server: message});
-        control.markAsTouched();
-        applied = true;
-      }
-    }
-    return applied;
+  onClientAdded(client: Client): void {
+    this.clients.update(list => [client, ...list]);
   }
 }
